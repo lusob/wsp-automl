@@ -1,0 +1,24 @@
+{
+ "brew_id": "20261202-212350-de247c",
+ "best_try": 2,
+ "tries": [
+  {
+   "try": 1,
+   "accuracy": 0.8125,
+   "balanced_accuracy": 0.7922077922077921,
+   "log_loss": 0.4055979080294315,
+   "selection": 0.8120944020919706
+  },
+  {
+   "try": 2,
+   "accuracy": 0.84375,
+   "balanced_accuracy": 0.8376623376623377,
+   "log_loss": 0.3647291578129631,
+   "selection": 0.8433852708421871
+  }
+ ],
+ "cost_usd": 0.2724078,
+ "seconds": 62.06491780281067,
+ "error": null,
+ "turns": 21
+}

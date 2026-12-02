@@ -108,6 +108,35 @@ def anonymize(ds: Dataset) -> Dataset:
     return Dataset(ds.name + "_anon", X, y, ds.task, "Predict the target from the features. No other information is available.")
 
 
+def blind(ds: Dataset, seed: int = 12345) -> Dataset:
+    """Harder anonymisation: shuffled columns named f1..fn, each numeric column passed through a random affine map
+    (random scale and sign, large random offset), opaque category and class codes, no description. The z-scored
+    inputs are identical up to sign, so baselines are unaffected, but the raw numbers are no longer recognisable."""
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(ds.X.shape[1])
+    X = ds.X.iloc[:, order].copy()
+    X.columns = [f"f{i + 1}" for i in range(X.shape[1])]
+    for c in X.columns:
+        if X[c].dtype.kind in "iuf":
+            v = X[c].astype(float)
+            sd = float(v.std()) or 1.0
+            a = rng.uniform(0.2, 5.0) * rng.choice([-1, 1]) / sd
+            b = rng.uniform(-50, 50)
+            X[c] = (a * v + b).round(4)
+        else:
+            levels = sorted(X[c].astype(str).unique())
+            codes = {v: f"L{j}" for j, v in enumerate(rng.permutation(levels))}
+            X[c] = X[c].astype(str).map(codes)
+    y = ds.y
+    if ds.task == "classification":
+        labels = sorted(y.astype(str).unique())
+        codes = {v: f"c{j}" for j, v in enumerate(rng.permutation(labels))}
+        y = y.astype(str).map(codes)
+    else:
+        y = (y - y.mean()) / y.std() * 10 + 50
+    return Dataset(ds.name + "_blind", X, y, ds.task, "Predict the target from the features. No other information is available.")
+
+
 def split(ds: Dataset, seed: int, n_train: int | None = None, test_frac: float = 0.3):
     """Stratified split. With n_train: that many training rows, everything else is test."""
     from sklearn.model_selection import train_test_split

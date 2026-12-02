@@ -1,0 +1,52 @@
+WSP regression model: 8 -> 40 -> 13 -> 1 (relu), 907 parameters, written by claude-opus-5-5 (best of 4 tries).
+
+Hidden layer 1:
+  u0: ln(binder-0.55water) hinge at 60 (slope change +0.0128)
+  u1: ln(binder-0.55water) hinge at 100 (slope change -0.0047)
+  u2: ln(binder-0.55water) hinge at 150 (slope change -0.0024)
+  u3: ln(binder-0.55water) hinge at 200 (slope change -0.0015)
+  u4: ln(binder-0.55water) hinge at 275 (slope change -0.0010)
+  u5: ln(binder-0.55water) hinge at 350 (slope change -0.0007)
+  u6: ln(binder-0.55water) hinge at 450 (slope change -0.0006)
+  u7: -ln(water) hinge at 120 (slope change +0.0048)
+  u8: -ln(water) hinge at 140 (slope change -0.0048)
+  u9: -ln(water) hinge at 150 (slope change -0.0065)
+  u10: -ln(water) hinge at 160 (slope change +0.0006)
+  u11: -ln(water) hinge at 180 (slope change +0.0006)
+  u12: -ln(water) hinge at 200 (slope change +0.0005)
+  u13: -ln(water) hinge at 220 (slope change +0.0004)
+  u14: ln age-gain hinge at 1 (slope change +0.4750)
+  u15: ln age-gain hinge at 3 (slope change -0.4275)
+  u16: ln age-gain hinge at 7 (slope change -0.0004)
+  u17: ln age-gain hinge at 14 (slope change -0.0379)
+  u18: ln age-gain hinge at 28 (slope change -0.0054)
+  u19: ln age-gain hinge at 56 (slope change +0.0005)
+  u20: ln age-gain hinge at 90 (slope change -0.0004)
+  u21: ln age-gain hinge at 100 (slope change -0.0030)
+  u22: ln age-gain hinge at 120 (slope change -0.0010)
+  u23: fly ash/100 + (age-50): late fly-ash gain carrier
+  u24: slag/100 + (age-50): late slag gain carrier
+  u25: age-50 (cancels the age part of the two late carriers)
+  u26: slag/100 + (10-age): early slag deficit carrier
+  u27: 10-age (cancels the age part of the early carrier)
+  u28: sp/2 (superplasticizer-present ramp, up part)
+  u29: sp/2 - 1 (caps the SP-present ramp at 1)
+  u30: superplasticizer above 12 kg (overdosed, very low-water mixes)
+  u31: slag/100 when no superplasticizer (poorly activated slag)
+  u32: fly ash/100 when no superplasticizer
+  u33: (fly ash - cement)/100 when positive (unreacted fly ash)
+
+Hidden layer 2:
+  u0: log-strength score above ln(2) — exp() read-out segment
+  u1: log-strength score above ln(4) — exp() read-out segment
+  u2: log-strength score above ln(7) — exp() read-out segment
+  u3: log-strength score above ln(10) — exp() read-out segment
+  u4: log-strength score above ln(16) — exp() read-out segment
+  u5: log-strength score above ln(25) — exp() read-out segment
+  u6: log-strength score above ln(35) — exp() read-out segment
+  u7: log-strength score above ln(44) — exp() read-out segment
+  u8: log-strength score above ln(54) — exp() read-out segment
+  u9: log-strength score above ln(64) — exp() read-out segment
+  u10: log-strength score above ln(75) — exp() read-out segment
+  u11: log-strength score above ln(85) — exp() read-out segment
+  u12: log-strength score above ln(100) — exp() read-out segment

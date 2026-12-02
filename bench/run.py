@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from datasets import anonymize, load, split  # noqa: E402
+from datasets import anonymize, blind, load, split  # noqa: E402
 
 from wspml import WSPClassifier, WSPRegressor  # noqa: E402
 from wspml.finetune import finetune_mlp, random_like  # noqa: E402
@@ -38,7 +38,7 @@ RUNS = HERE / "runs"
 LOCK = threading.Lock()
 
 SUITES = {
-    "pilot": {"datasets": ["pima", "credit_g", "blood"], "n_train": 32, "splits": [0, 1, 2, 3, 4], "anon_splits": [0, 1, 2],
+    "pilot": {"datasets": ["pima", "credit_g", "blood"], "n_train": 32, "splits": [0, 1, 2, 3, 4], "anon_splits": [0, 1, 2], "blind_splits": [0, 1, 2],
               "max_tries": 10, "max_usd": 3.0},
     "core": {"datasets": ["iris", "wine", "breast_cancer", "pima", "blood", "credit_g", "banknote", "concrete", "diabetes_reg"],
              "n_train": None, "splits": [0], "anon_splits": [], "max_tries": 12, "max_usd": 4.0},
@@ -209,6 +209,7 @@ def main():
     for name in args.datasets or cfg["datasets"]:
         base = load(name)
         variants = [(base, cfg["splits"])] + ([(anonymize(base), cfg["anon_splits"])] if cfg["anon_splits"] else [])
+        variants += [(blind(base), cfg["blind_splits"])] if cfg.get("blind_splits") else []
         for ds, splits in variants:
             for sp in splits:
                 Xtr, Xte, ytr, yte = split(ds, sp, cfg["n_train"])

@@ -1,0 +1,66 @@
+{
+ "brew_id": "20261202-213932-fef4f3",
+ "best_try": 7,
+ "tries": [
+  {
+   "try": 1,
+   "accuracy": 0.7257142857142858,
+   "balanced_accuracy": 0.6698886483142592,
+   "log_loss": 0.551263621118587,
+   "selection": 0.7251630220931672
+  },
+  {
+   "try": 2,
+   "accuracy": 0.7542857142857143,
+   "balanced_accuracy": 0.7170584596350139,
+   "log_loss": 0.5587521796591222,
+   "selection": 0.7537269621060552
+  },
+  {
+   "try": 3,
+   "accuracy": 0.7542857142857143,
+   "balanced_accuracy": 0.7170584596350139,
+   "log_loss": 0.5587521796591222,
+   "selection": 0.7537269621060552
+  },
+  {
+   "try": 4,
+   "accuracy": 0.76,
+   "balanced_accuracy": 0.7211568202907517,
+   "log_loss": 0.5655566114667264,
+   "selection": 0.7594344433885333
+  },
+  {
+   "try": 5,
+   "accuracy": 0.76,
+   "balanced_accuracy": 0.7211568202907517,
+   "log_loss": 0.5603505989042886,
+   "selection": 0.7594396494010958
+  },
+  {
+   "try": 6,
+   "accuracy": 0.76,
+   "balanced_accuracy": 0.7211568202907517,
+   "log_loss": 0.5603505989042886,
+   "selection": 0.7594396494010958
+  },
+  {
+   "try": 7,
+   "accuracy": 0.76,
+   "balanced_accuracy": 0.7211568202907517,
+   "log_loss": 0.5475974413824617,
+   "selection": 0.7594524025586176
+  },
+  {
+   "try": 8,
+   "accuracy": 0.7428571428571429,
+   "balanced_accuracy": 0.7088617383235385,
+   "log_loss": 0.5584015029440544,
+   "selection": 0.7422987413541988
+  }
+ ],
+ "cost_usd": 0.8654238000000001,
+ "seconds": 200.0291051864624,
+ "error": null,
+ "turns": 56
+}

@@ -45,7 +45,9 @@ With fewer than `small_data_rows` (default 100) rows, the training data doubles 
   environment and — on Linux where unprivileged user namespaces are available — **no network** (`unshare -rn`).
   A static check rejects fitting/optimisation libraries (sklearn, scipy, torch, …), least-squares solves, subprocesses,
   sockets and any reference to the harness folder. The CLI agent may only run `python try.py|check.py|explore.py`,
-  `ls`, `head`, `wc`, and is denied reads of the harness folder (validation data, budget counter). This is defence in
+  `ls`, `head`, `wc`, and is denied reads of the harness folder (validation data, budget counter). Claude Code
+  also auto-approves some read-only shell commands (e.g. `cat`), so hiding the *validation* split is best-effort; the
+  *test* data never touches the disk. This is defence in
   depth, not a security boundary against a determined adversary; the full transcript of every brew is kept for audit.
 - **"No fitting" is partly on the honour system.** The static check cannot stop someone from hand-coding gradient
   descent in numpy loops; the brief forbids it and the transcripts let you check.
@@ -64,11 +66,177 @@ Backends: `backend="cli"` (default) needs the [Claude Code](https://claude.com/c
 
 ## Benchmark
 
-RESULTS_PLACEHOLDER
+All numbers below were produced by `bench/run.py` on 2026-12-02 with `claude-opus-5-5` through the `claude -p`
+backend (effort `high`) and copied unchanged from [`bench/results/RESULTS.md`](bench/results/RESULTS.md).
+Every method sees the same training rows and is scored once on the same held-out test rows; the LLM never sees the test
+set. Baselines use default hyper-parameters on the same z-score + one-hot features (no tuning for anyone).
+`same arch, random+Adam` = the architecture Opus chose, randomly initialised and trained with Adam (200 epochs, lr 3e-3);
+`WSP + Adam` = the same training started from Opus's weights. Written circuits, `CIRCUIT.md` explanations and costs for
+every brew are in [`bench/results/circuits/`](bench/results/circuits).
+
+**Protocol.** *Pilot* (the go/no-go test): 32 stratified training rows, everything else is test (≈700–970 rows),
+5 random splits; WSP gets 10 evaluations and uses the 32 rows both to look at and to validate on. *Core*: full data,
+70/30 stratified split, **one split only** (small test sets such as iris/wine have 45–54 rows, so differences of one or
+two points are noise); WSP gets 12 evaluations on a 25% validation part of the training split.
+
+**Cost.** 33 pilot brews: $11.65 in total ($0.35 and 1.3 min per brew, 1.8 evaluations used on average).
+9 core brews: $5.86 ($0.65 and 2.5 min per brew, 3.6 evaluations). Opus rarely used more than a few of its evaluations.
+
+
+### Pilot: 32 training rows (test = all remaining rows)
+
+#### Pilot — accuracy
+`*_anon`: columns renamed f1..fn, opaque labels, no description. `*_blind`: additionally shuffled columns and a random affine map per column, so raw values are unrecognisable (see README).
+
+| dataset | trivial | LogReg / Ridge | RandomForest | XGBoost | MLP (sklearn) | TabPFN v2 | same arch, random+Adam | **WSP (Opus)** | WSP + Adam (warm start) |
+|---|---|---|---|---|---|---|---|---|---|
+| pima | 0.651 (n=5) | 0.736 (n=5) | 0.723 (n=5) | 0.711 (n=5) | 0.713 (n=5) | 0.735 (n=5) | 0.716 (n=5) | **0.764 (n=5)** | 0.735 (n=5) |
+| credit_g | 0.700 (n=5) | 0.672 (n=5) | 0.690 (n=5) | 0.659 (n=5) | 0.674 (n=5) | 0.695 (n=5) | 0.653 (n=5) | **0.715 (n=5)** | 0.693 (n=5) |
+| blood | 0.763 (n=5) | **0.763 (n=5)** | 0.726 (n=5) | 0.730 (n=5) | 0.730 (n=5) | 0.753 (n=5) | 0.658 (n=5) | 0.748 (n=5) | 0.748 (n=5) |
+| pima_anon | 0.651 (n=3) | 0.738 (n=3) | 0.720 (n=3) | 0.722 (n=3) | 0.726 (n=3) | 0.735 (n=3) | 0.727 (n=3) | **0.761 (n=3)** | 0.730 (n=3) |
+| credit_g_anon | 0.700 (n=3) | 0.673 (n=3) | 0.686 (n=3) | 0.654 (n=3) | 0.671 (n=3) | **0.699 (n=3)** | 0.672 (n=3) | 0.698 (n=3) | 0.684 (n=3) |
+| blood_anon | 0.763 (n=3) | **0.775 (n=3)** | 0.713 (n=3) | 0.708 (n=3) | 0.724 (n=3) | 0.765 (n=3) | **0.775 (n=3)** | 0.752 (n=3) | 0.752 (n=3) |
+| pima_blind | 0.651 (n=3) | **0.738 (n=3)** | 0.729 (n=3) | 0.724 (n=3) | 0.728 (n=3) | 0.737 (n=3) | 0.707 (n=3) | **0.738 (n=3)** | 0.719 (n=3) |
+| credit_g_blind | 0.700 (n=3) | 0.673 (n=3) | 0.689 (n=3) | 0.656 (n=3) | 0.674 (n=3) | **0.698 (n=3)** | 0.676 (n=3) | 0.646 (n=3) | 0.677 (n=3) |
+| blood_blind | 0.763 (n=3) | **0.775 (n=3)** | 0.711 (n=3) | 0.709 (n=3) | 0.710 (n=3) | 0.762 (n=3) | 0.763 (n=3) | 0.744 (n=3) | 0.757 (n=3) |
+
+#### Pilot — roc_auc
+`*_anon`: columns renamed f1..fn, opaque labels, no description. `*_blind`: additionally shuffled columns and a random affine map per column, so raw values are unrecognisable (see README).
+
+| dataset | trivial | LogReg / Ridge | RandomForest | XGBoost | MLP (sklearn) | TabPFN v2 | **WSP (Opus)** |
+|---|---|---|---|---|---|---|---|
+| pima | 0.500 (n=5) | 0.792 (n=5) | 0.785 (n=5) | 0.755 (n=5) | 0.744 (n=5) | 0.814 (n=5) | **0.836 (n=5)** |
+| credit_g | 0.500 (n=5) | 0.650 (n=5) | 0.674 (n=5) | 0.630 (n=5) | 0.640 (n=5) | 0.659 (n=5) | **0.772 (n=5)** |
+| blood | 0.500 (n=5) | 0.697 (n=5) | 0.646 (n=5) | 0.662 (n=5) | 0.676 (n=5) | 0.686 (n=5) | **0.703 (n=5)** |
+| pima_anon | 0.500 (n=3) | 0.787 (n=3) | 0.786 (n=3) | 0.763 (n=3) | 0.760 (n=3) | 0.812 (n=3) | **0.833 (n=3)** |
+| credit_g_anon | 0.500 (n=3) | 0.663 (n=3) | 0.685 (n=3) | 0.623 (n=3) | 0.655 (n=3) | 0.667 (n=3) | **0.733 (n=3)** |
+| blood_anon | 0.500 (n=3) | 0.683 (n=3) | 0.642 (n=3) | 0.634 (n=3) | 0.679 (n=3) | **0.686 (n=3)** | 0.661 (n=3) |
+| pima_blind | 0.500 (n=3) | 0.787 (n=3) | 0.790 (n=3) | 0.762 (n=3) | 0.764 (n=3) | **0.813 (n=3)** | 0.789 (n=3) |
+| credit_g_blind | 0.500 (n=3) | 0.663 (n=3) | 0.682 (n=3) | 0.626 (n=3) | 0.661 (n=3) | 0.665 (n=3) | **0.691 (n=3)** |
+| blood_blind | 0.500 (n=3) | 0.683 (n=3) | 0.641 (n=3) | 0.625 (n=3) | 0.668 (n=3) | 0.678 (n=3) | **0.695 (n=3)** |
+
+#### WSP brews (pilot)
+| dataset | split | arch | act | tries used | best try | cost $ | minutes |
+|---|---|---|---|---|---|---|---|
+| pima | 0 | 8-3-2 | relu | 3 | 3 | 0.45 | 1.9 |
+| credit_g | 1 | 59-7-2 | relu | 2 | 2 | 0.42 | 1.3 |
+| credit_g | 0 | 54-11-2 | relu | 2 | 2 | 0.52 | 1.5 |
+| credit_g_anon | 0 | 54-3-2 | relu | 2 | 2 | 0.33 | 1.0 |
+| pima | 1 | 8-8-2 | relu | 2 | 2 | 0.34 | 1.5 |
+| blood | 0 | 4-3-1-2 | sigmoid | 1 | 1 | 0.28 | 1.2 |
+| blood | 1 | 4-3-1-2 | sigmoid | 1 | 1 | 0.28 | 1.2 |
+| blood_anon | 0 | 4-8-2-2 | relu | 1 | 1 | 0.29 | 1.2 |
+| pima_anon | 0 | 8-4-2 | relu | 2 | 2 | 0.30 | 1.2 |
+| pima | 4 | 8-4-2 | relu | 2 | 1 | 0.30 | 1.3 |
+| pima | 3 | 8-4-2 | relu | 2 | 2 | 0.38 | 1.7 |
+| pima | 2 | 8-14-13-2 | relu | 5 | 5 | 0.54 | 2.5 |
+| pima_anon | 1 | 8-15-2 | relu | 2 | 2 | 0.30 | 1.4 |
+| pima_anon | 2 | 8-5-2 | relu | 2 | 2 | 0.30 | 1.1 |
+| credit_g | 2 | 57-6-2 | relu | 2 | 2 | 0.40 | 1.3 |
+| credit_g | 4 | 55-2-2 | relu | 2 | 2 | 0.38 | 1.2 |
+| credit_g | 3 | 58-14-2 | relu | 2 | 2 | 0.40 | 1.3 |
+| credit_g_anon | 2 | 57-8-2 | relu | 1 | 1 | 0.36 | 1.2 |
+| credit_g_anon | 1 | 59-9-2 | relu | 2 | 2 | 0.45 | 1.5 |
+| blood | 4 | 4-2-1-2 | sigmoid | 1 | 1 | 0.23 | 0.9 |
+| blood | 3 | 4-3-1-2 | sigmoid | 1 | 1 | 0.31 | 1.2 |
+| blood | 2 | 4-6-2 | relu | 4 | 4 | 0.56 | 2.4 |
+| blood_anon | 1 | 4-4-1-2 | relu | 1 | 1 | 0.31 | 1.2 |
+| blood_anon | 2 | 4-2-2 | relu | 2 | 2 | 0.43 | 1.7 |
+| pima_blind | 1 | 8-2-2 | relu | 2 | 2 | 0.27 | 1.0 |
+| pima_blind | 2 | 8-2-2 | relu | 2 | 2 | 0.30 | 1.1 |
+| pima_blind | 0 | 8-8-2 | relu | 2 | 2 | 0.37 | 1.3 |
+| credit_g_blind | 0 | 54-8-2 | relu | 1 | 1 | 0.31 | 0.9 |
+| credit_g_blind | 1 | 59-2-2 | relu | 2 | 2 | 0.32 | 1.0 |
+| credit_g_blind | 2 | 57-2-2 | relu | 1 | 1 | 0.32 | 0.9 |
+| blood_blind | 1 | 4-2-2 | sigmoid | 1 | 1 | 0.24 | 0.7 |
+| blood_blind | 2 | 4-3-2-2 | relu | 1 | 1 | 0.29 | 1.1 |
+| blood_blind | 0 | 4-4-3-2 | sigmoid | 2 | 2 | 0.39 | 1.5 |
+| **total** | | | | | | **11.65** | 44 |
+
+### Core: full data, 70/30 split
+
+#### Classification — test accuracy
+
+
+| dataset | trivial | LogReg / Ridge | RandomForest | XGBoost | MLP (sklearn) | TabPFN v2 | same arch, random+Adam | **WSP (Opus)** | WSP + Adam (warm start) |
+|---|---|---|---|---|---|---|---|---|---|
+| iris | 0.333 | 0.978 | 0.978 | 0.956 | 0.978 | **1.000** | 0.956 | **1.000** | **1.000** |
+| wine | 0.389 | **1.000** | **1.000** | 0.981 | **1.000** | **1.000** | 0.981 | 0.981 | **1.000** |
+| breast_cancer | 0.626 | **0.953** | 0.942 | 0.924 | **0.953** | **0.953** | **0.953** | 0.947 | **0.953** |
+| pima | 0.649 | 0.775 | 0.784 | 0.766 | 0.736 | 0.766 | **0.792** | 0.766 | 0.779 |
+| blood | 0.760 | 0.769 | 0.724 | 0.738 | 0.787 | 0.791 | 0.782 | **0.804** | **0.804** |
+| credit_g | 0.700 | **0.777** | 0.770 | 0.760 | 0.713 | 0.770 | 0.690 | 0.763 | 0.767 |
+| banknote | 0.556 | 0.983 | 0.988 | 0.990 | **1.000** | **1.000** | **1.000** | 0.990 | 0.998 |
+
+#### Binary classification — test ROC AUC
+
+
+| dataset | trivial | LogReg / Ridge | RandomForest | XGBoost | MLP (sklearn) | TabPFN v2 | **WSP (Opus)** |
+|---|---|---|---|---|---|---|---|
+| breast_cancer | 0.500 | 0.992 | 0.980 | 0.986 | 0.990 | **0.992** | 0.991 |
+| pima | 0.500 | **0.871** | 0.843 | 0.823 | 0.799 | 0.863 | 0.839 |
+| blood | 0.500 | 0.755 | 0.676 | 0.670 | 0.748 | 0.763 | **0.772** |
+| credit_g | 0.500 | 0.826 | 0.828 | 0.801 | 0.741 | **0.834** | 0.830 |
+| banknote | 0.500 | 1.000 | 0.999 | 0.999 | **1.000** | **1.000** | 1.000 |
+
+#### Regression — test R²
+
+
+| dataset | trivial | LogReg / Ridge | RandomForest | XGBoost | MLP (sklearn) | TabPFN v2 | same arch, random+Adam | **WSP (Opus)** | WSP + Adam (warm start) |
+|---|---|---|---|---|---|---|---|---|---|
+| concrete | -0.000 | 0.636 | 0.896 | 0.914 | 0.874 | **0.934** | 0.833 | 0.810 | 0.852 |
+| diabetes_reg | -0.000 | **0.400** | 0.309 | 0.140 | 0.020 | 0.383 | -0.852 | 0.392 | 0.369 |
+
+#### WSP brews (core)
+| dataset | split | arch | act | tries used | best try | cost $ | minutes |
+|---|---|---|---|---|---|---|---|
+| iris | 0 | 4-4-3 | relu | 2 | 2 | 0.33 | 1.3 |
+| breast_cancer | 0 | 30-16-2 | relu | 2 | 2 | 0.50 | 1.8 |
+| wine | 0 | 13-10-3 | tanh | 3 | 3 | 0.56 | 2.1 |
+| pima | 0 | 8-40-2 | relu | 3 | 2 | 0.75 | 3.2 |
+| blood | 0 | 4-5-3-2 | sigmoid | 3 | 3 | 0.77 | 2.9 |
+| credit_g | 0 | 61-8-2 | relu | 8 | 7 | 0.87 | 3.3 |
+| banknote | 0 | 4-4-3-2 | relu | 2 | 2 | 0.49 | 1.8 |
+| diabetes_reg | 0 | 10-5-1 | relu | 5 | 5 | 0.54 | 1.9 |
+| concrete | 0 | 8-40-13-1 | relu | 4 | 4 | 1.05 | 4.2 |
+| **total** | | | | | | **5.86** | 23 |
+
+
+![warm start, pilot](bench/results/warmstart_pilot.png) ![warm start, core](bench/results/warmstart_core.png)
+
 
 ## Honest assessment
 
-ASSESSMENT_PLACEHOLDER
+**What the numbers say**
+
+1. **Few rows + a meaningful description is where it shines.** With 32 training rows WSP had the best ROC AUC on all
+   three pilot datasets, by a wide margin on credit-g (0.772 vs 0.685 for the best baseline; TabPFN 0.659) and clearly on
+   pima (0.836 vs 0.814 TabPFN). Accuracy is noisier but tells the same story on pima and credit-g; on blood no method
+   beats predicting the majority class.
+2. **But a good part of that is prior knowledge about these very datasets.** Renaming the columns (`*_anon`) barely
+   hurt on pima and credit-g (it did on blood: AUC 0.703 → 0.661), and the transcripts show why: Opus recognised the datasets (or at least their domain) from the raw
+   values: "The features map to the Pima diabetes set" in one `pima_anon` run; the blood runs relabelled f1..f4 as
+   recency/frequency/monetary/time, and the credit runs wrote a "credit-style scorecard" with a "loan burden" unit. Only after a random affine map per column (`*_blind`) did the
+   advantage shrink: pima AUC 0.836 → 0.789 (below TabPFN's 0.813), credit-g 0.772 → 0.691 (still the best, but by
+   0.01). Pima, credit-g and blood are famous; **we cannot separate "domain knowledge" from "memorised dataset" with
+   public benchmarks** — that needs private or post-cutoff data, the most important next experiment.
+3. **With full data it is competitive but not better.** On the core suite WSP is within ~1–2 points of the best
+   baseline on most datasets, best on blood (0.804 acc / 0.772 AUC) and tied on iris, but behind on pima and
+   regression: concrete R² 0.81 vs 0.93 for TabPFN (smooth non-linear interactions are hard to write by hand).
+   With one split per dataset, none of these differences is statistically meaningful.
+4. **Warm start works.** Starting Adam from the written weights beats the same network from random initialisation
+   at every epoch budget (figures above). On 32 rows Adam then slowly *over-fits away* from the written prior (0.743 →
+   0.725), so fine-tuning should be short or regularised; with full data it adds ~1 point (e.g. concrete 0.81 → 0.85).
+5. **Interpretable for free.** Every model ships with a unit-by-unit explanation (e.g. a pilot credit-g model is a
+   ~30-term scorecard plus "long loan", "young applicant" and "checking < 0 AND savings < 100" detectors).
+
+**What this does not show:** robustness across many splits for the core suite (only one), statistical tests,
+larger or messier tables (hundreds of features, heavy missingness), or images/audio, where hand-written weights are
+not expected to compete. Opus's own CIRCUIT.md claims are only as good as its code; the circuits folder lets you check.
+
+**Bottom line.** As a general AutoML tool this loses to XGBoost/TabPFN on price (~$0.5 vs $0) and usually on accuracy.
+It is interesting as (a) a *knowledge-to-weights compiler* for small, label-poor problems where an expert description
+exists, (b) a warm start for gradient training, and (c) a way to get an auditable, explainable small network.
 
 ## Related work
 

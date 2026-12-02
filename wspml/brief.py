@@ -64,8 +64,8 @@ full transcript is kept for audit.
 1. Read the profile above, then explore the data. Form hypotheses as a domain expert: which features matter, in which
    direction, with which thresholds, and which interactions ("high A *and* low B").
 2. Turn them into a circuit:
-   - **Detectors** (layer 1): `lib.hinge(net, 0, u, "age", 50, scale=1)` is a ramp above 50; a large scale (6–10) makes it
-     a near-step "age > 50". Two hinges with opposite direction make a band. A unit with weights on several inputs is a
+   - **Detectors** (layer 1): `lib.hinge(net, 0, u, "col_a", 50, scale=1)` is a ramp above 50; a large scale (6–10) makes it
+     a near-step "col_a > 50". Two hinges with opposite direction make a band. A unit with weights on several inputs is a
      linear score (e.g. a hand-set risk score).
    - **AND / OR** (layer 2 or via bias): with step-like units in [0,1], `relu(a + b − 1)` ≈ a AND b; `a + b` read out = OR.
    - **Read-out**: each class logit (or the regression output) is a weighted sum of units plus a bias carrying the prior

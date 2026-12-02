@@ -3,11 +3,11 @@
     import lib
     spec = lib.spec                       # task, features (input order), classes, limits
     df, Xz, y = lib.load_train()          # raw train DataFrame (incl. target column), z-scored inputs, y
-    j = lib.feat("glucose")               # input index of a feature (one-hot: lib.feat("sex=male"))
-    lib.z("glucose", 140)                 # raw value -> z units used by the network input
+    j = lib.feat("col_a")                 # input index of a feature (one-hot: lib.feat("col_b=level"))
+    lib.z("col_a", 3.5)                   # raw value -> z units used by the network input
     net = lib.Net([16, 8], act="relu")    # hidden sizes; input/output sizes come from spec
-    lib.hinge(net, 0, u, "glucose", 140)  # unit u = relu((z_glucose - z(140)) * scale)
-    net.describe(0, u, "glucose above 140 (rises 1 per std)")
+    lib.hinge(net, 0, u, "col_a", 3.5)    # unit u = relu((z_col_a - z(3.5)) * scale)
+    net.describe(0, u, "col_a above 3.5 (rises 1 per std)")
     net.save()                            # validates shapes and writes weights.npz
 """
 

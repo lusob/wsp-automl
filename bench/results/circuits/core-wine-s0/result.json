@@ -1,0 +1,31 @@
+{
+ "brew_id": "20261202-213721-8e08d4",
+ "best_try": 3,
+ "tries": [
+  {
+   "try": 1,
+   "accuracy": 0.8709677419354839,
+   "balanced_accuracy": 0.8974358974358975,
+   "log_loss": 0.2245526359356338,
+   "selection": 0.8707431892995482
+  },
+  {
+   "try": 2,
+   "accuracy": 0.9354838709677419,
+   "balanced_accuracy": 0.9487179487179488,
+   "log_loss": 0.16209553588161255,
+   "selection": 0.9353217754318602
+  },
+  {
+   "try": 3,
+   "accuracy": 1.0,
+   "balanced_accuracy": 1.0,
+   "log_loss": 0.0729485198386966,
+   "selection": 0.9999270514801613
+  }
+ ],
+ "cost_usd": 0.5639566,
+ "seconds": 128.82334876060486,
+ "error": null,
+ "turns": 30
+}
