@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wspml"
+version = "0.1.0"
+description = "AutoML by weight-space programming: an LLM designs a small MLP and writes its weights by hand"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scikit-learn>=1.3"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.1"]
+onnx = ["onnx>=1.15"]
+sdk = ["anthropic>=0.70"]
+bench = ["xgboost>=2.0", "torch>=2.1", "tabpfn>=2.0,<2.1", "matplotlib"]
+dev = ["pytest", "onnx", "onnxruntime"]
+
+[tool.setuptools.packages.find]
+include = ["wspml*"]
+
+[tool.setuptools.package-data]
+"wspml.templates" = ["*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
