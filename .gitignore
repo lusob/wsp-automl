@@ -5,3 +5,4 @@ bench/data/
 bench/runs/
 .pytest_cache/
 build/
+bench/runs-*.out

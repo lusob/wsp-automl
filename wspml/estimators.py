@@ -23,7 +23,8 @@ class _WSPBase(BaseEstimator):
     def __init__(self, model: str = "claude-opus-5-5", backend: str = "cli", max_tries: int = 15, max_usd: float = 5.0,
                  timeout_min: float = 40.0, effort: str | None = "high", val_size: float = 0.25,
                  small_data_rows: int = 100, max_hidden: int = 64, max_layers: int = 2, random_state: int = 0,
-                 workdir: str | None = None, verbose: bool = True, target_name: str = "target"):
+                 workdir: str | None = None, verbose: bool = True, target_name: str = "target",
+                 log_file: str | None = None):
         self.model = model
         self.backend = backend
         self.max_tries = max_tries
@@ -38,6 +39,7 @@ class _WSPBase(BaseEstimator):
         self.workdir = workdir
         self.verbose = verbose
         self.target_name = target_name
+        self.log_file = log_file
 
     # ---- fitting -------------------------------------------------------------------
     def _encode_y(self, y):
@@ -79,7 +81,8 @@ class _WSPBase(BaseEstimator):
         train_raw[self.target_name] = [classes[int(k)] for k in y_tr] if classes else y_tr
         cfg = BrewConfig(model=self.model, backend=self.backend, max_tries=self.max_tries, max_usd=self.max_usd,
                          timeout_min=self.timeout_min, effort=self.effort, max_hidden=self.max_hidden,
-                         max_layers=self.max_layers, root=Path(self.workdir) if self.workdir else None, verbose=self.verbose)
+                         max_layers=self.max_layers, root=Path(self.workdir) if self.workdir else None, verbose=self.verbose,
+                         log_file=self.log_file)
         res = brew(spec, prof, train_raw, Xz_tr, y_tr, Xz_va, y_va, df_va, cfg, small, backend=_backend)
         self.net_ = res.net
         self.spec_ = spec

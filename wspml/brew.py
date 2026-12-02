@@ -59,6 +59,7 @@ class BrewConfig:
     build_timeout_s: float = 120.0
     root: Path | None = None
     verbose: bool = True
+    log_file: str | None = None
 
 
 @dataclass
@@ -130,7 +131,13 @@ def brew(spec: dict, profile_md: str, train_raw: pd.DataFrame, Xz_train, y_train
     brew_id = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3)
     ws, hz = prepare_workspace(root, brew_id, spec, profile_md, train_raw, Xz_train, y_train,
                                Xz_val, y_val, val_raw, cfg, small_data)
-    log = print if cfg.verbose else (lambda *a, **k: None)
+    if cfg.log_file:
+        _fh = open(cfg.log_file, "a", buffering=1)
+
+        def log(*a, **k):
+            print(*a, file=_fh)
+    else:
+        log = print if cfg.verbose else (lambda *a, **k: None)
     log(f"[wspml] brew {brew_id}: workspace {ws}")
     backend = backend or get_backend(cfg.backend)
     t0 = time.time()

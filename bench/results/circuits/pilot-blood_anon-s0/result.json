@@ -1,0 +1,17 @@
+{
+ "brew_id": "20261202-204920-a912cd",
+ "best_try": 1,
+ "tries": [
+  {
+   "try": 1,
+   "accuracy": 0.90625,
+   "balanced_accuracy": 0.8541666666666667,
+   "log_loss": 0.2925889615262954,
+   "selection": 0.9059574110384737
+  }
+ ],
+ "cost_usd": 0.292167,
+ "seconds": 70.88347029685974,
+ "error": null,
+ "turns": 12
+}

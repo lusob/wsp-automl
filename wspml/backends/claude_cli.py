@@ -47,7 +47,8 @@ class ClaudeCLIBackend:
             args += ["--effort", effort]
         transcript = open(workspace.parent / "transcript.jsonl", "w")
         env = clean_env(sys.executable)
-        p = subprocess.Popen(args, cwd=workspace, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        p = subprocess.Popen(args, cwd=workspace, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True)
         killed = {"v": False}
 
         def _kill():
