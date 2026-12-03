@@ -3,6 +3,7 @@
     python bench/run.py --suite pilot          # 32 training rows, 3 datasets (+ anonymised ablation)
     python bench/run.py --suite core           # full data (70/30), 9 datasets
     python bench/run.py --suite core --no-wsp  # baselines only (free)
+    python bench/run.py --suite fresh          # post-cutoff data (bench/fresh.py), named vs blind, 32 rows
 
 Results are appended to bench/results/results.jsonl (one row per dataset/split/method); finished rows are skipped
 on re-runs, and brewed models are cached in bench/runs/models, so the script can be resumed.
@@ -42,6 +43,9 @@ SUITES = {
               "max_tries": 10, "max_usd": 3.0},
     "core": {"datasets": ["iris", "wine", "breast_cancer", "pima", "blood", "credit_g", "banknote", "concrete", "diabetes_reg"],
              "n_train": None, "splits": [0], "anon_splits": [], "max_tries": 12, "max_usd": 4.0},
+    # post-cutoff data (July-November 2026): memorisation impossible; named vs blind isolates domain knowledge
+    "fresh": {"datasets": ["rain_tomorrow", "pm25_tomorrow"], "n_train": 32, "splits": [0, 1, 2, 3, 4], "anon_splits": [],
+              "blind_splits": [0, 1, 2, 3, 4], "max_tries": 10, "max_usd": 3.0},
 }
 FT_EPOCHS, FT_LR = 200, 3e-3
 

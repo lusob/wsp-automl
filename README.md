@@ -205,6 +205,44 @@ two points are noise); WSP gets 12 evaluations on a 25% validation part of the t
 ![warm start, pilot](bench/results/warmstart_pilot.png) ![warm start, core](bench/results/warmstart_core.png)
 
 
+### Fresh: post-cutoff data, 32 training rows (memorisation impossible)
+
+Opus 5.5's training cutoff is June 2026. `bench/fresh.py` builds two new tasks from Open-Meteo data (CC BY 4.0) for
+28 cities, **1 July – 30 November 2026**: no row existed at training time, and the task was not a published dataset.
+The CSVs are committed in `bench/fresh_data/`.
+
+- `rain_tomorrow` (4,228 rows): will it rain ≥ 1 mm tomorrow, from today's weather (pressure and its 24 h change,
+  humidity, dew point, cloud, rain hours, …).
+- `pm25_tomorrow` (4,256 rows): will tomorrow's mean PM2.5 exceed 15 µg/m³ (WHO 24 h guideline), from today's
+  pollutants and tomorrow's forecast wind/rain/temperature/humidity.
+
+Each task is run named (with a description) and `_blind`, with the same splits (5 each). The blind version has
+shuffled, scrambled, unnamed columns, and its baselines are identical up to noise. **Named − blind is therefore the
+value of domain knowledge with memorisation ruled out.** 20 brews, $10.24 (~$0.51 each). Two rain brews first failed
+for an environment reason: the CLI shell would not `cd` into the workspace, so no try ran. They were re-run after
+fixing that (commit with this section).
+
+#### Fresh — accuracy
+Built from Open-Meteo data after the model's training cutoff (see `bench/fresh.py`), so it cannot be memorised. `*_blind`: same data with shuffled, affinely scrambled, unnamed columns.
+
+| dataset | trivial | LogReg / Ridge | RandomForest | XGBoost | MLP (sklearn) | TabPFN v2 | same arch, random+Adam | **WSP (Opus)** | WSP + Adam (warm start) |
+|---|---|---|---|---|---|---|---|---|---|
+| rain_tomorrow | 0.577 (n=5) | 0.675 (n=5) | 0.705 (n=5) | 0.659 (n=5) | 0.667 (n=5) | 0.707 (n=5) | 0.674 (n=5) | **0.707 (n=5)** | 0.674 (n=5) |
+| pm25_tomorrow | 0.529 (n=5) | 0.811 (n=5) | 0.842 (n=5) | 0.832 (n=5) | 0.791 (n=5) | 0.836 (n=5) | 0.793 (n=5) | **0.855 (n=5)** | 0.834 (n=5) |
+| rain_tomorrow_blind | 0.577 (n=5) | 0.675 (n=5) | **0.709 (n=5)** | 0.665 (n=5) | 0.669 (n=5) | 0.701 (n=5) | 0.675 (n=5) | 0.690 (n=5) | 0.658 (n=5) |
+| pm25_tomorrow_blind | 0.529 (n=5) | 0.811 (n=5) | **0.840 (n=5)** | 0.829 (n=5) | 0.801 (n=5) | 0.828 (n=5) | 0.789 (n=5) | 0.809 (n=5) | 0.795 (n=5) |
+
+#### Fresh — roc_auc
+Built from Open-Meteo data after the model's training cutoff (see `bench/fresh.py`), so it cannot be memorised. `*_blind`: same data with shuffled, affinely scrambled, unnamed columns.
+
+| dataset | trivial | LogReg / Ridge | RandomForest | XGBoost | MLP (sklearn) | TabPFN v2 | **WSP (Opus)** |
+|---|---|---|---|---|---|---|---|
+| rain_tomorrow | 0.500 (n=5) | 0.732 (n=5) | 0.769 (n=5) | 0.711 (n=5) | 0.731 (n=5) | **0.771 (n=5)** | 0.766 (n=5) |
+| pm25_tomorrow | 0.500 (n=5) | 0.891 (n=5) | 0.923 (n=5) | 0.886 (n=5) | 0.873 (n=5) | 0.917 (n=5) | **0.933 (n=5)** |
+| rain_tomorrow_blind | 0.500 (n=5) | 0.732 (n=5) | **0.772 (n=5)** | 0.718 (n=5) | 0.730 (n=5) | 0.767 (n=5) | 0.757 (n=5) |
+| pm25_tomorrow_blind | 0.500 (n=5) | 0.891 (n=5) | **0.924 (n=5)** | 0.888 (n=5) | 0.879 (n=5) | 0.913 (n=5) | 0.875 (n=5) |
+
+
 ## Honest assessment
 
 **What the numbers say**
@@ -219,15 +257,24 @@ two points are noise); WSP gets 12 evaluations on a 25% validation part of the t
    recency/frequency/monetary/time, and the credit runs wrote a "credit-style scorecard" with a "loan burden" unit. Only after a random affine map per column (`*_blind`) did the
    advantage shrink: pima AUC 0.836 → 0.789 (below TabPFN's 0.813), credit-g 0.772 → 0.691 (still the best, but by
    0.01). Pima, credit-g and blood are famous; **we cannot separate "domain knowledge" from "memorised dataset" with
-   public benchmarks** — that needs private or post-cutoff data, the most important next experiment.
-3. **With full data it is competitive but not better.** On the core suite WSP is within ~1–2 points of the best
+   public benchmarks**, hence the next experiment.
+3. **On post-cutoff data, domain knowledge still helps — on one of two tasks clearly.** On `pm25_tomorrow`
+   the named WSP model had the best AUC (0.933 vs RandomForest 0.923, TabPFN 0.917), beating RF on 4 of 5 splits and
+   its own blind version on 5 of 5 (blind mean 0.875, one split collapsing to 0.736). The named circuits encode
+   textbook air-quality reasoning ("PM2.5 persistence + dispersion by tomorrow's wind"). The blind ones place
+   razor-sharp steps on gaps between the 32 rows, which is plain over-fitting. On `rain_tomorrow` the effect is small:
+   named 0.766 vs blind 0.757 (named better on 3 of 5), level with TabPFN (0.771) and RF (0.769), not better. So the
+   pilot advantage was partly memorisation, but not only. Where the description carries real causal structure, the
+   LLM turns it into a better small-data model than generic learners. Where the signal is diffuse (next-day rain from
+   daily aggregates), it does no better than they do.
+4. **With full data it is competitive but not better.** On the core suite WSP is within ~1–2 points of the best
    baseline on most datasets, best on blood (0.804 acc / 0.772 AUC) and tied on iris, but behind on pima and
    regression: concrete R² 0.81 vs 0.93 for TabPFN (smooth non-linear interactions are hard to write by hand).
    With one split per dataset, none of these differences is statistically meaningful.
-4. **Warm start works.** Starting Adam from the written weights beats the same network from random initialisation
+5. **Warm start works.** Starting Adam from the written weights beats the same network from random initialisation
    at every epoch budget (figures above). On 32 rows Adam then slowly *over-fits away* from the written prior (0.743 →
    0.725), so fine-tuning should be short or regularised; with full data it adds ~1 point (e.g. concrete 0.81 → 0.85).
-5. **Interpretable for free.** Every model ships with a unit-by-unit explanation (e.g. a pilot credit-g model is a
+6. **Interpretable for free.** Every model ships with a unit-by-unit explanation (e.g. a pilot credit-g model is a
    ~30-term scorecard plus "long loan", "young applicant" and "checking < 0 AND savings < 100" detectors).
 
 **What this does not show:** robustness across many splits for the core suite (only one), statistical tests,
@@ -252,6 +299,7 @@ exists, (b) a warm start for gradient training, and (c) a way to get an auditabl
 
 ```bash
 python -m pytest            # offline tests with a fake LLM backend (no cost)
-python bench/run.py --suite pilot|core [--no-wsp] [--jobs 3]
+python bench/fresh.py       # only to rebuild bench/fresh_data from Open-Meteo
+python bench/run.py --suite pilot|core|fresh [--no-wsp] [--jobs 3]
 python bench/report.py      # rebuild bench/results/RESULTS.md
 ```

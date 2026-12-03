@@ -1,0 +1,47 @@
+WSP classification model: 13 -> 12 -> 9 -> 2 (relu), 305 parameters, written by claude-opus-5-5 (best of 3 tries).
+
+Hidden layer 1:
+  u0: ramp: rain hours above 3 (paired with u1 -> step 'rained >=4 h today')
+  u1: ramp: rain hours above 4 (subtracted from u0)
+  u2: ramp: rain hours above 11 (paired with u3 -> step 'rained >=12 h, persistent system')
+  u3: ramp: rain hours above 12 (subtracted from u2)
+  u4: moisture score +10: 0.08/% humidity above 70, 0.02/% cloud above 50, 0.12/(km/h) wind above 14
+  u5: pressure change above -3 hPa (u5-u6-3 = tendency clipped to +-3)
+  u6: pressure change above +3 hPa (clip)
+  u7: latitude below 25 (paired with u8 -> step 'tropical station')
+  u8: latitude below 24 (subtracted from u7)
+  u9: pressure rising above 1.5 hPa (paired with u10 -> step 'pressure rising >= 2 hPa')
+  u10: pressure rising above 2 hPa (subtracted from u9)
+  u11: sea-level pressure below 1010 hPa (hPa of deficit)
+
+Hidden layer 2:
+  u0: step: rained >= 4 h today
+  u1: step: rained >= 12 h today
+  u2: moisture score (+10 offset)
+  u3: pressure tendency clipped to [-3,3], +3 offset
+  u4: step: tropical station (lat < 24)
+  u5: step: pressure rising >= 2 hPa (unused in read-out)
+  u6: AND: rained >= 4 h today AND pressure rising >= 2 hPa (post-frontal clearing)
+  u7: AND: rained >= 12 h today AND pressure rising >= 2 hPa (long rain clearing)
+  u8: pass-through: hPa below 1010 (deep low)
+
+CIRCUIT.md:
+# Rain-tomorrow circuit (13 → 12 → 9 → 2, relu, hand-set)
+
+The network computes one score S (rain minus dry) and splits it evenly between the two logits: rain = S/2 and dry = −S/2.
+**Layer 1 (detectors, slopes in raw units):**
+- u0−u1: step "rained ≥ 4 h today" (persistence). u2−u3: step "rained ≥ 12 h today" (a persistent rain system).
+- u4: a linear moisture score: +0.08 per % humidity above 70, +0.02 per % cloud above 50, +0.12 per km/h of max wind above 14 (offset +10 so the relu stays linear).
+- u5−u6: 24 h pressure tendency, clipped to ±3 hPa.
+- u7−u8: step "tropical station" (|lat| < 24).
+- u9−u10: step "pressure rising ≥ 2 hPa".
+- u11: hPa of sea-level pressure below 1010 (deep low or cyclone nearby).
+**Layer 2:** passes those features through cleanly (units 0–5, 8) and adds two AND gates:
+- unit 6 = rained ≥ 4 h AND pressure rising ≥ 2 hPa. unit 7 = rained ≥ 12 h AND pressure rising ≥ 2 hPa. Rain followed by rising pressure means the front has passed and it is clearing.
+**Read-out (S):** +1.2 for ≥ 4 h of rain, +1.0 more for ≥ 12 h, +1·moisture score, −0.35 per hPa of rising pressure,
+−1.5 if tropical (convective showers seldom repeat the next day at the same point), +0.3 per hPa below 1010,
+−2.2 / −1.0 for the clearing gates (they cancel the persistence bonus and lean dry), and a bias of −0.2 (prior leans slightly dry).
+**In plain words:** rain is likely tomorrow if it rained for a long time today, the air is humid, cloudy and windy,
+and pressure is low or falling. Rising pressure after rain means it is clearing, and short tropical showers don't persist.
+In-sample result (try 3): 29/32 correct (90.6%), log loss 0.31. The misses are a post-frontal shower on a 7.9 hPa rise under clear skies,
+a tropical showery day that dried out, and rain after a dry day with falling pressure.

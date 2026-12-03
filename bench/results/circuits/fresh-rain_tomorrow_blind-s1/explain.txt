@@ -1,0 +1,44 @@
+WSP classification model: 13 -> 22 -> 2 (relu), 354 parameters, written by claude-opus-5-5 (best of 2 tries).
+
+Hidden layer 1:
+  u0: relu(+z f1): f1 above average -> c0
+  u1: relu(-z f1): f1 below average -> c1
+  u2: f13 at its cap (> -17.2): strong c0 sign [ramp start]
+  u3: f13 at its cap (> -17.2): strong c0 sign [ramp cap; subtract]
+  u4: f7 very low (< -40.3): c1 [ramp start]
+  u5: f7 very low (< -40.3): c1 [ramp cap; subtract]
+  u6: f7 high (> -38.9): c1 (middle band of f7 is c0) [ramp start]
+  u7: f7 high (> -38.9): c1 (middle band of f7 is c0) [ramp cap; subtract]
+  u8: f12 above -5.3: c1 [ramp start]
+  u9: f12 above -5.3: c1 [ramp cap; subtract]
+  u10: f12 above -3.7: more c1 [ramp start]
+  u11: f12 above -3.7: more c1 [ramp cap; subtract]
+  u12: f2 low (< 36.8): c1 [ramp start]
+  u13: f2 low (< 36.8): c1 [ramp cap; subtract]
+  u14: f10 high (> 52.5): c1 [ramp start]
+  u15: f10 high (> 52.5): c1 [ramp cap; subtract]
+  u16: f10 low (< 49.8): c0 [ramp start]
+  u17: f10 low (< 49.8): c0 [ramp cap; subtract]
+  u18: f4 high (> -21.6): c1 [ramp start]
+  u19: f4 high (> -21.6): c1 [ramp cap; subtract]
+  u20: f4 low (< -26.4): c0 [ramp start]
+  u21: f4 low (< -26.4): c0 [ramp cap; subtract]
+
+CIRCUIT.md:
+# Circuit: points-based rule model (13 -> 22 relu -> 2)
+
+The model sums "points for c1" from hand-chosen detectors; logit(c1) - logit(c0) = total points + bias (-1.35).
+Each detector is a clamped 0..1 step built from two relu units, relu(r+.5) - relu(r-.5), with r = (x - thr)/width.
+
+- u0/u1: f1 as a linear relu pair. Lower f1 adds evidence for c1 (-0.7 points per std).
+- u2/u3: f13 at its cap (> -17.2) gives -1.2 (9 of 10 capped rows are c0).
+- u4/u5, u6/u7: f7 is U-shaped. Very low (< -40.3) or high (> -38.9) values give +1.2 each.
+  Rows in the middle band are almost all c0.
+- u8/u9, u10/u11: f12 above -5.3 gives +1.0, and above -3.7 adds another +0.7 (5/5 of those are c1).
+- u12/u13: low f2 (< 36.8) gives +1.0.
+- u14/u15, u16/u17: f10 high (> 52.5) gives +0.7, and f10 low (< 49.8) gives -0.7.
+- u18/u19, u20/u21: f4 high (> -21.6) gives +0.6, and f4 low (< -26.4) gives -0.8.
+
+Read-out: logit c1 = +½·(points+bias) and logit c0 = −½·(points+bias). Typical differences fall between -4 and +5.
+Thresholds come from sorted value/label listings (gaps between classes), not from fitting.
+In-sample: 96.9% accuracy, log loss 0.235 (try 2). The data has only 32 rows, so expect lower accuracy on new data.

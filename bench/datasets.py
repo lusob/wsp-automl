@@ -32,6 +32,10 @@ def _openml(data_id: int) -> tuple[pd.DataFrame, pd.Series]:
 def load(name: str) -> Dataset:
     from sklearn import datasets as skd
 
+    if name in ("rain_tomorrow", "pm25_tomorrow"):  # post-cutoff data, see fresh.py
+        from fresh import load_fresh
+        X, y, desc = load_fresh(name)
+        return Dataset(name, X, y, "classification", desc)
     if name == "iris":
         d = skd.load_iris(as_frame=True)
         return Dataset(name, d.data, d.target.map(dict(enumerate(d.target_names))), "classification",

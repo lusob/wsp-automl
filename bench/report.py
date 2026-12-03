@@ -80,6 +80,14 @@ def main():
     parts.append(table(rs, "core", "roc_auc", core, "Binary classification — test ROC AUC"))
     parts.append(table(rs, "core", "r2", core_reg, "Regression — test R²"))
     parts.append("#### WSP brews (core)\n" + wsp_cost(rs, "core"))
+    fresh = ["rain_tomorrow", "pm25_tomorrow", "rain_tomorrow_blind", "pm25_tomorrow_blind"]
+    if any(r["suite"] == "fresh" for r in rs):
+        parts.append("## Fresh: post-cutoff data (July-November 2026), 32 training rows\n")
+        for metric in ("accuracy", "roc_auc"):
+            parts.append(table(rs, "fresh", metric, fresh, f"Fresh — {metric}",
+                               "Built from Open-Meteo data after the model's training cutoff (see `bench/fresh.py`), so it "
+                               "cannot be memorised. `*_blind`: same data with shuffled, affinely scrambled, unnamed columns."))
+        parts.append("#### WSP brews (fresh)\n" + wsp_cost(rs, "fresh"))
     (HERE / "results" / "RESULTS.md").write_text("\n".join(p for p in parts if p))
     print((HERE / "results" / "RESULTS.md").read_text())
 

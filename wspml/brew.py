@@ -97,7 +97,7 @@ def prepare_workspace(root: Path, brew_id: str, spec: dict, profile_md: str, tra
     (ws / "explore.py").write_text(STARTER_EXPLORE)
     for cmd in ("check", "try"):
         (ws / f"{cmd}.py").write_text(
-            f'"""{cmd}.py — provided by wspml, do not edit."""\nfrom wspml.workspace_cli import main\nmain({cmd!r}, {str(hz)!r})\n')
+            f'"""{cmd}.py — provided by wspml, do not edit."""\nfrom wspml.workspace_cli import main\nmain({cmd!r}, {str(hz)!r}, {str(ws)!r})\n')
 
     np.savez(hz / "val.npz", Xz=Xz_val, y=y_val)
     val_raw.to_csv(hz / "val_raw.csv", index=False)

@@ -94,8 +94,8 @@ def report(net: MLP, cfg: dict, Xz: np.ndarray, y: np.ndarray, raw: pd.DataFrame
     return m
 
 
-def main(cmd: str, harness: str) -> None:
-    ws = Path.cwd()
+def main(cmd: str, harness: str, workspace: str | None = None) -> None:
+    ws = Path(workspace) if workspace else Path.cwd()  # stubs pass their own folder, so any cwd works
     hz = Path(harness)
     cfg = json.loads((hz / "config.json").read_text())
 

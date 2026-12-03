@@ -34,6 +34,8 @@ class ClaudeCLIBackend:
             timeout_s: float, log=print, effort: str | None = "high") -> dict:
         allowed = ["Bash(python try.py)", "Bash(python check.py)", "Bash(python explore.py)",
                    "Bash(ls:*)", "Bash(head:*)", "Bash(wc:*)"]
+        # the CLI's shell sometimes starts outside the workspace and refuses to cd; allow absolute paths too
+        allowed += [f"Bash(python {workspace}/{s}.py)" for s in ("try", "check", "explore")]
         denied = [f"Read({harness}/**)", f"Grep({harness}/**)", f"Glob({harness}/**)", "WebFetch", "WebSearch", "Task"]
         args = ["claude", "-p", prompt, "--model", model,
                 "--output-format", "stream-json", "--verbose",
