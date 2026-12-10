@@ -1,5 +1,7 @@
 # wspml — AutoML by weight-space programming
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25068827.svg)](https://doi.org/10.5281/zenodo.25068827)
+
 **An LLM (Claude Opus 5.5) looks at your table, designs a small MLP and *writes its weights by hand*, as a circuit of
 thresholds, ANDs and scores — no gradient descent, no optimiser, no random search.** It is an AutoKeras-style tool in
 which the LLM replaces both the architecture search and the optimiser.
@@ -387,7 +389,8 @@ that runs without the LLM, (b) a warm start for gradient training, and (c) an au
   replaced by a redaction note; the calls themselves are kept.
 - **FeatLLM-style rules:** `bench/results/featllm/` (the code of every rule set, with its cost).
 
-If you use this work, please cite it (see `CITATION.cff`).
+If you use this work, please cite it (see `CITATION.cff`). Code and data are archived on Zenodo:
+[doi:10.5281/zenodo.25068827](https://doi.org/10.5281/zenodo.25068827) (all versions).
 
 ## Licence
 

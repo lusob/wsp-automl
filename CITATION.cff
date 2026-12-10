@@ -6,6 +6,7 @@ authors:
     given-names: "Luis"
     email: "luis@sobrecueva.com"
 license: MIT
+doi: "10.5281/zenodo.25068827"
 repository-code: "https://github.com/lusob/wsp-automl"
 preferred-citation:
   type: article
