@@ -261,9 +261,9 @@ ROC AUC, mean over splits:
 |---|---|---|---|---|---|---|---|---|---|
 | cooldown_tomorrow | 0.613 | 0.577 | +0.035 | 0.617 (tabpfn_v2) | 0.617 | 0.611 | 0.707 | 0.606 | 0.579 |
 | fx_control | 0.496 | 0.519 | -0.023 | 0.503 (random_forest) | 0.501 | 0.503 | 0.541 | 0.504 | 0.496 |
-| gust_tomorrow | 0.705 | 0.660 | +0.045 | 0.710 (tabpfn_v2) | 0.710 | 0.689 | 0.782 | 0.714 | 0.738 |
-| hn_popular | 0.538 | 0.527 | +0.012 | 0.523 (logreg/ridge) | 0.522 | 0.513 | 0.524 | 0.561 | 0.516 |
-| ozone_tomorrow | 0.944 | 0.929 | +0.015 | 0.937 (tabpfn_v2) | 0.937 | 0.919 | 0.925 | 0.936 | 0.942 |
+| gust_tomorrow | 0.705 | 0.662 | +0.043 | 0.710 (tabpfn_v2) | 0.710 | 0.689 | 0.782 | 0.714 | 0.738 |
+| hn_popular | 0.527 | 0.527 | -0.000 | 0.523 (logreg/ridge) | 0.522 | 0.513 | 0.524 | 0.523 | 0.516 |
+| ozone_tomorrow | 0.944 | 0.929 | +0.015 | 0.937 (tabpfn_v2) | 0.937 | 0.919 | 0.965 | 0.936 | 0.942 |
 | pm25_tomorrow | 0.933 | 0.875 | +0.059 | 0.923 (random_forest) | 0.917 | 0.923 | 0.936 | 0.934 | 0.928 |
 | quake_felt | 0.865 | 0.724 | +0.140 | 0.804 (random_forest) | 0.802 | 0.804 | 0.919 | 0.888 | 0.813 |
 | rain_tomorrow | 0.766 | 0.757 | +0.009 | 0.771 (tabpfn_v2) | 0.771 | 0.769 | 0.838 | 0.776 | 0.785 |
@@ -274,22 +274,27 @@ Paired across the 9 real tasks (control excluded):
 
 | comparison | tasks | mean Δ AUC | tasks where first is better | one-sided Wilcoxon p |
 |---|---|---|---|---|
-| WSP named vs WSP blind (value of domain knowledge) | 9 | +0.048 | 9/9 | 0.002 |
-| WSP named vs TabPFN | 9 | +0.026 | 6/9 | 0.027 |
-| WSP named vs best baseline (chosen post hoc, so biased against WSP) | 9 | +0.018 | 6/9 | 0.027 |
+| WSP named vs WSP blind (value of domain knowledge) | 9 | +0.046 | 8/9 | 0.004 |
+| WSP named vs TabPFN | 9 | +0.024 | 6/9 | 0.064 |
+| WSP named vs best baseline (chosen post hoc, so biased against WSP) | 9 | +0.016 | 6/9 | 0.064 |
 | WSP blind vs TabPFN | 9 | -0.022 | 3/9 | 0.963 |
-| WSP vs LLM direct, named, same rows | 9 | -0.035 | 2/9 | 0.963 |
+| WSP vs LLM direct, named, same rows | 9 | -0.043 | 0/9 | 1.000 |
 | WSP vs LLM direct, blind, same rows | 9 | -0.034 | 2/9 | 0.994 |
-| LLM direct named vs blind | 9 | +0.055 | 7/9 | 0.020 |
-| TabPFN vs LLM direct, named, same rows | 9 | -0.063 | 1/9 | 0.994 |
+| LLM direct named vs blind | 9 | +0.059 | 8/9 | 0.014 |
+| TabPFN vs LLM direct, named, same rows | 9 | -0.067 | 0/9 | 1.000 |
 
-Cost: 100 WSP brews $37.76, direct predictions $15.65.
+Cost: 100 WSP brews $37.71, direct predictions $16.45 (from `results.jsonl`, including re-runs).
 
 **Data-quality note.** In the first run, three direct-prediction records (`gust_tomorrow_blind` split 2,
 `hn_popular` splits 1–2) were written while the CLI was returning usage-limit errors: `direct.py` filled unparseable
 answers with the class prior, so they scored exactly AUC 0.5 at $0. `direct.py` now aborts on any backend error or
-unparseable answer, those records were deleted and re-run, and every number above is from valid runs. (That bug
-favoured WSP in the WSP-vs-direct comparison; after the fix the conclusion is unchanged.)
+unparseable answer, those records were deleted and re-run. A later audit (`bench/recover_direct.py`, which rebuilds
+every prompt and matches it to the saved CLI sessions) found two more: `ozone_tomorrow` splits 1–2, where the last 50
+of 200 rows had been prior-filled. It also found three WSP brews (`gust_tomorrow_blind` split 2, `hn_popular` splits
+1–2) cut short by the usage limit. All five were re-run; the superseded records are in
+`bench/results/superseded.jsonl`, and every remaining direct record is reproduced exactly from the saved answers. The
+runner now stops at the first usage-limit error. The fixes changed the conclusions in the direction of the paper
+draft in `paper/`: WSP vs TabPFN is no longer significant, and direct prediction beats WSP on all 9 tasks.
 
 ## Honest assessment
 
@@ -307,13 +312,14 @@ favoured WSP in the WSP-vs-direct comparison; after the fix the conclusion is un
    0.01). Pima, credit-g and blood are famous; **we cannot separate "domain knowledge" from "memorised dataset" with
    public benchmarks**, hence the next experiment.
 3. **On post-cutoff data, domain knowledge helps, robustly.** Across 9 tasks that cannot have been memorised, the
-   named WSP model beats its own blind version on **9 of 9** (mean +0.048 AUC, one-sided Wilcoxon p = 0.002) and beats
-   TabPFN v2 on 6 of 9 (mean +0.026, p = 0.027). The gain is largest where the description carries causal structure
+   named WSP model beats its own blind version on **8 of 9** (mean +0.046 AUC, one-sided Wilcoxon p = 0.004; the
+   ninth, `hn_popular`, is a tie) and is level with TabPFN v2 (6 of 9, mean +0.024, not significant). The gain is largest where the description carries causal structure
    that 32 rows cannot reveal: `quake_felt` (+0.14 over blind), `river_tomorrow` (+0.11) and `pm25_tomorrow` (+0.06). Where the signal is
    diffuse (`rain_tomorrow`, `waves_tomorrow`, `hn_popular`) it is small. The negative control stays at chance
    (WSP named 0.496, blind 0.519). So the pilot advantage was partly memorisation, but not only.
 3b. **But asking the LLM directly uses that knowledge better.** On the same rows, the "LLM predicts directly" baseline
-   beats WSP on 7 of 9 tasks (mean +0.035 AUC) and beats TabPFN on 8 of 9. Writing the knowledge into a 32-row MLP
+   beats WSP on 9 of 9 tasks (mean +0.043 AUC) and TabPFN on 9 of 9. A logistic regression trained on 200 rows
+   labelled by the LLM ("student", `bench/distill.py`) is level with WSP on held-out rows at a similar cost. Writing the knowledge into a 32-row MLP
    loses part of it. WSP's case is therefore not accuracy but what you get afterwards: a tiny, free, offline model
    (no LLM call per prediction) with a readable circuit. The direct baseline's 0.541 on `fx_control` (3 splits of 200
    rows, ~1.7 standard errors above 0.5) is most likely noise, but it is the one number worth re-checking with more rows.
@@ -332,8 +338,8 @@ larger or messier tables (hundreds of features, heavy missingness), or images/au
 not expected to compete. Opus's own CIRCUIT.md claims are only as good as its code; the circuits folder lets you check.
 
 **Bottom line.** As a general AutoML tool this loses to XGBoost/TabPFN on price (~$0.5 vs $0) and, with full data,
-usually on accuracy. With few rows and a meaningful description it is significantly better than TabPFN even on data the
-model cannot have seen, but in-context prediction by the same LLM is better still. Its niche is (a) a
+usually on accuracy. With few rows and a meaningful description it is level with TabPFN even on data the model cannot have
+seen, in-context prediction by the same LLM is better still, and a student distilled from those predictions matches it. Its niche is (a) a
 *knowledge-to-weights compiler* for small, label-poor problems where an expert description exists and you need a model
 that runs without the LLM, (b) a warm start for gradient training, and (c) an auditable, explainable small network.
 
@@ -353,15 +359,14 @@ that runs without the LLM, (b) a warm start for gradient training, and (c) an au
   in 7), and they list a post-cutoff test as future work; they have no LLM-direct baseline. The fresh study here is that
   test.
 - Bordt et al., *Elephants Never Forget: Testing Language Models for Memorization of Tabular Data*
-  ([arXiv 2403.06644](https://arxiv.org/abs/2403.06644), COLM 2024) — why famous public tables (and so TabArena-style
+  ([arXiv 2403.06644](https://arxiv.org/abs/2403.06644)) — why famous public tables (and so TabArena-style
   suites) cannot separate knowledge from memorisation.
-- *LLMTabBench* ([arXiv 2605.24417](https://arxiv.org/abs/2605.24417), 2026) — a post-cutoff suite for direct LLM
-  prediction (not WSP); finds memorisation does not primarily explain zero-shot results, consistent with our
-  named-vs-blind gap on fresh data.
+- Grushina et al., *TabLens* ([arXiv 2605.24417](https://arxiv.org/abs/2605.24417), 2026; titled *LLMTabBench* in
+  v1–v2) — zero- and few-shot LLM classification on label-scarce tables (direct prediction, not WSP).
 - Hegselmann et al., *TabLLM* (AISTATS 2023) — few-shot classification of serialised rows; our "LLM direct" baseline is
   in this family. Han et al., *FeatLLM* (ICML 2024) and Hollmann et al., *CAAFE* (NeurIPS 2023) — the LLM writes
-  rules/features once and inference needs no LLM: the most direct rivals to WSP's "pay once, predict for free" niche,
-  not yet compared here.
+  rules/features once and inference needs no LLM: the most direct rivals to WSP's "pay once, predict for free" niche;
+  a FeatLLM-style variant is in `bench/featllm.py` (run not yet complete).
 - Weight-space programming beyond tables: *WeightBench* ([arXiv 2611.18553](https://arxiv.org/abs/2611.18553)),
   Sharifi-Zarchi & Bahmani ([arXiv 2611.37841](https://arxiv.org/abs/2611.37841)) and Ahmed
   ([arXiv 2611.08070](https://arxiv.org/abs/2611.08070), which warns that the model may "recognise" a familiar dataset

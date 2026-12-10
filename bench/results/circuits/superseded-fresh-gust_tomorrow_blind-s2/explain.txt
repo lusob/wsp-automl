@@ -1,0 +1,7 @@
+WSP classification model: 14 -> 4 -> 2 (relu), 70 parameters, written by claude-opus-5-5 (best of 3 tries).
+
+Hidden layer 1:
+  u0: relu(score - 0.55): evidence for c1 (low f2/f14/f7/f10, high f3/f6)
+  u1: relu(0.55 - score): evidence for c0 (high f2/f14/f7/f10, low f3/f6)
+  u2: ramp: f2 above 37.05 (reaches 1 at 37.30)
+  u3: ramp: f2 above 37.30 (subtracted from unit 2 to saturate the gate at 1)

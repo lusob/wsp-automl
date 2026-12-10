@@ -1,17 +1,17 @@
 {
- "brew_id": "20261209-220744-88ea7e",
+ "brew_id": "20261210-104320-bb3c60",
  "best_try": 1,
  "tries": [
   {
    "try": 1,
-   "accuracy": 0.78125,
-   "balanced_accuracy": 0.5,
-   "log_loss": 0.4256850256513927,
-   "selection": 0.7808243149743486
+   "accuracy": 0.84375,
+   "balanced_accuracy": 0.7457142857142858,
+   "log_loss": 0.39818829870991046,
+   "selection": 0.8433518117012901
   }
  ],
- "cost_usd": 0.2814816,
- "seconds": 51.56809616088867,
- "error": "success: You've hit your 5-hour limit \u00b7 resets 2:50am (Europe/Madrid)",
- "turns": 19
+ "cost_usd": 0.2118134,
+ "seconds": 42.372512340545654,
+ "error": null,
+ "turns": 12
 }

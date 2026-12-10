@@ -1,31 +1,31 @@
 {
- "brew_id": "20261204-000001-924ff4",
+ "brew_id": "20261210-104228-23869f",
  "best_try": 3,
  "tries": [
   {
    "try": 1,
    "accuracy": 0.84375,
-   "balanced_accuracy": 0.8318181818181818,
-   "log_loss": 0.34599445286647246,
-   "selection": 0.8434040055471336
+   "balanced_accuracy": 0.8590909090909091,
+   "log_loss": 0.3894859631834932,
+   "selection": 0.8433605140368166
   },
   {
    "try": 2,
-   "accuracy": 0.78125,
-   "balanced_accuracy": 0.8136363636363637,
-   "log_loss": 0.3119293196196544,
-   "selection": 0.7809380706803803
+   "accuracy": 0.9375,
+   "balanced_accuracy": 0.9545454545454546,
+   "log_loss": 0.4595745653766654,
+   "selection": 0.9370404254346233
   },
   {
    "try": 3,
    "accuracy": 0.9375,
-   "balanced_accuracy": 0.9272727272727272,
-   "log_loss": 0.18566020545898398,
-   "selection": 0.937314339794541
+   "balanced_accuracy": 0.9545454545454546,
+   "log_loss": 0.32313305147281235,
+   "selection": 0.9371768669485272
   }
  ],
- "cost_usd": 0.3727978,
- "seconds": 72.10580968856812,
- "error": "success: You've hit your 5-hour limit \u00b7 resets 3:20am (Europe/Madrid)",
- "turns": 27
+ "cost_usd": 0.439734,
+ "seconds": 88.12516474723816,
+ "error": null,
+ "turns": 33
 }

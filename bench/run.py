@@ -25,6 +25,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from datasets import anonymize, blind, load, split  # noqa: E402
+from direct import UsageLimit, is_usage_limit  # noqa: E402
 
 from wspml import WSPClassifier, WSPRegressor  # noqa: E402
 from wspml.finetune import finetune_mlp, random_like  # noqa: E402
@@ -37,6 +38,7 @@ CURVES = HERE / "results" / "curves"
 CIRCUITS = HERE / "results" / "circuits"
 RUNS = HERE / "runs"
 LOCK = threading.Lock()
+STOP = threading.Event()  # set on the first usage-limit error: no new job starts, nothing partial is recorded
 
 SUITES = {
     "pilot": {"datasets": ["pima", "credit_g", "blood"], "n_train": 32, "splits": [0, 1, 2, 3, 4], "anon_splits": [0, 1, 2], "blind_splits": [0, 1, 2],
@@ -144,7 +146,8 @@ def baselines(ds, Xtr, Xte, ytr, yte, seed: int) -> dict[str, dict]:
     return out
 
 
-def wsp_runs(suite: str, ds, sp: int, Xtr, Xte, ytr, yte, cfg: dict, done: set, model: str) -> None:
+def wsp_runs(suite: str, ds, sp: int, Xtr, Xte, ytr, yte, cfg: dict, done: set, model: str,
+             brew_root: Path = RUNS / "brews") -> None:
     """Brew (or reload) the WSP model, then warm-start vs random-init fine-tuning on the same architecture."""
     key = f"{suite}-{ds.name}-s{sp}"
     path = RUNS / "models" / f"{key}.npz"
@@ -157,9 +160,17 @@ def wsp_runs(suite: str, ds, sp: int, Xtr, Xte, ytr, yte, cfg: dict, done: set, 
         log = RUNS / "logs" / f"{key}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         est = Est(model=model, max_tries=cfg["max_tries"], max_usd=cfg["max_usd"], timeout_min=35,
-                  workdir=str(RUNS / "brews"), random_state=sp, log_file=str(log))
+                  workdir=str(brew_root), random_state=sp, log_file=str(log))
         print(f"  brewing {key} (log: {log})", flush=True)
-        est.fit(Xtr, ytr, description=ds.description)
+        try:
+            est.fit(Xtr, ytr, description=ds.description)
+        except RuntimeError as e:
+            if is_usage_limit(str(e)):
+                raise UsageLimit(str(e)) from e
+            raise
+        if is_usage_limit(est.brew_.get("error")):
+            # a brew cut short by the usage limit is not a valid run: keep nothing, so a re-run brews it again
+            raise UsageLimit(f"{key}: {est.brew_['error']}")
         path.parent.mkdir(parents=True, exist_ok=True)
         est.save(path)
         cdir = CIRCUITS / key
@@ -238,6 +249,8 @@ def main():
     ap.add_argument("--no-wsp", action="store_true")
     ap.add_argument("--jobs", type=int, default=3, help="parallel brews")
     ap.add_argument("--model", default="claude-opus-5-5")
+    ap.add_argument("--brew-root", default=str(RUNS / "brews"),
+                    help="where brew workspaces go; outside any git repo keeps the agent away from repo context")
     args = ap.parse_args()
     cfg = SUITES[args.suite]
     done = done_keys()
@@ -260,10 +273,15 @@ def main():
 
     def run(job):
         ds, sp, Xtr, Xte, ytr, yte = job
+        if STOP.is_set():
+            return
         try:
-            wsp_runs(args.suite, ds, sp, Xtr, Xte, ytr, yte, cfg, done, args.model)
+            wsp_runs(args.suite, ds, sp, Xtr, Xte, ytr, yte, cfg, done, args.model, Path(args.brew_root))
             if sp in cfg.get("direct_splits", []):
                 direct_runs(args.suite, ds, sp, Xtr, Xte, ytr, yte, done, args.model)
+        except UsageLimit as e:
+            STOP.set()
+            print(f"  USAGE LIMIT on {ds.name} split {sp}, stopping the run: {e}", flush=True)
         except Exception:  # noqa: BLE001
             print(f"  WSP failed on {ds.name} split {sp}:\n{traceback.format_exc()}", flush=True)
 
@@ -271,6 +289,8 @@ def main():
         print(f"[wsp] {len(jobs)} brews, {args.jobs} in parallel", flush=True)
         with ThreadPoolExecutor(args.jobs) as ex:
             list(ex.map(run, jobs))
+    if STOP.is_set():
+        sys.exit(75)  # EX_TEMPFAIL: resumable, re-run after the limit resets
 
 
 if __name__ == "__main__":

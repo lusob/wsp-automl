@@ -44,6 +44,7 @@ class ClaudeCLIBackend:
                 "--disallowedTools", *denied,
                 "--permission-mode", "acceptEdits",
                 "--no-session-persistence",
+                "--strict-mcp-config",  # no MCP servers (browser etc.) from the user's own configuration
                 "--max-budget-usd", str(max_usd)]
         if effort:
             args += ["--effort", effort]

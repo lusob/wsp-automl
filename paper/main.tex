@@ -1,0 +1,408 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% Every number in the text comes from generated/numbers.tex (paper/make_assets.py).
+% An undefined key prints in red and raises a warning, so a missing number cannot slip through silently.
+\input{generated/numbers.tex}
+\makeatletter
+\newcommand{\num}[1]{\@ifundefined{num@#1}{\textcolor{red}{\textbf{??#1}}\PackageWarning{numbers}{Undefined number #1}}{\csname num@#1\endcsname}}
+\makeatother
+\newcommand{\task}[1]{\texttt{#1}}
+
+\title{Knowledge or Memorisation? Weight-Space Programming\\on Post-Cutoff Tabular Data}
+% TODO(author): name, affiliation (or "Independent researcher") and contact e-mail
+\author{Author Name\\Independent researcher\\\texttt{author@example.org}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In weight-space programming (WSP), a large language model (LLM) writes the weights of a small neural network by hand,
+without gradient descent. On tabular data, recent work finds that such networks are competitive with fitted
+learners, but it evaluates them on public benchmarks that the LLM may have memorised, so it cannot tell domain
+knowledge from recognition of the dataset. We test WSP on \num{n-tasks} binary classification tasks built from data
+recorded \emph{after} the model's training cutoff (July--November 2026), each in a named version and in a blind
+version with scrambled, anonymous columns, plus a negative control. With 32 training rows, Claude Opus~5.5 writes
+networks whose ROC AUC is \num{wsp-named-blind-absmean} higher with names than without
+(\num{wsp-named-blind-wins} tasks; Holm-adjusted $p=\num{wsp-named-blind-pholm}$), so the knowledge carried by
+the description helps even when memorisation is impossible. The written networks are level with TabPFN~v2 and
+usually ahead of a random forest, though neither difference survives correction for multiple comparisons. The same LLM, however, uses that knowledge better when it predicts the test rows
+directly: it beats the written networks on the same rows by \num{direct-wsp-absmean} AUC
+(\num{direct-wsp-wins} tasks; Holm-adjusted $p=\num{direct-wsp-pholm}$). A cheaper way to keep the LLM out of inference does as well: a logistic regression trained on 200 rows labelled by
+the LLM is level with the written networks on held-out rows (\num{distill-wsp-mean} AUC, \num{distill-wsp-wins}
+tasks), at a similar one-off cost. WSP's case therefore rests on what it delivers after the build
+(a few hundred readable weights that need no LLM, no training data and no network access), not on accuracy. Code,
+data, every written network and all agent transcripts are released.
+\end{abstract}
+
+% ======================================================================================================
+\section{Introduction}
+
+Weight-space programming (WSP) is the name given by \citet{takehi2026sparks} to an LLM reading or writing the raw
+weights of another neural network directly, as if they were code. For tabular prediction, the idea is attractive: an
+LLM that knows the domain could write a small network that encodes that knowledge, and the network would then run
+without the LLM, the training data or a GPU. \citet{zenkner2026corewsp} (CoreWSP) show that Claude Opus~5.5, working
+as an agent under a contract that forbids fitting, writes sparse ReLU networks that are level with an EBM, a tuned
+RealMLP and default CatBoost on the 30 binary tasks of TabArena~\citep{erickson2025tabarena}.
+
+Public benchmarks, however, cannot say where that accuracy comes from. LLMs have seen many popular tables during
+pre-training~\citep{bordt2024elephants}, and an agent that recognises a dataset can write down what it remembers about
+it. CoreWSP anonymised the columns as a check, but the agent still recognised the domain in 27 of 36 anonymised runs,
+and the authors list a study on fresh data, with and without column names, as the way to ``separate domain knowledge
+from recognition''~\citep{zenkner2026corewsp}. Our own pilot on three famous datasets (Section~\ref{sec:pilot}) hit
+the same wall: with renamed columns, the agent wrote ``The features map to the Pima diabetes set''.
+
+This paper runs that study on real data. We build \num{n-tasks} binary classification tasks (weather, air quality,
+sea state, river discharge, earthquakes and Hacker News) plus a negative control (next-day exchange-rate direction),
+every row dated between 1 July and 30 November 2026, after the model's training cutoff of June 2026, and none of them
+a published dataset. Each task is run with its natural-language description and named columns, and again
+\emph{blind}: shuffled, unnamed columns under a random affine map, opaque class labels, no description. With
+memorisation of the rows ruled out, the difference between named and blind is the value of domain knowledge.
+
+We ask three questions:
+\begin{enumerate}
+\item Does domain knowledge help WSP when the data cannot have been memorised? \emph{Yes}: with 32 training rows,
+named networks beat their blind twins on \num{wsp-named-blind-wins} tasks by \num{wsp-named-blind-absmean} AUC on
+average, while the negative control stays at chance.
+\item Is the written network a good way to use that knowledge? It is level with TabPFN~v2 (difference
+\num{wsp-tabpfn-mean}, not significant) and ahead of a random forest on \num{wsp-rf-wins} tasks (not significant
+after correction). But the same LLM predicting the rows directly is
+better on \num{direct-wsp-wins} tasks, by \num{direct-wsp-absmean} AUC. Writing knowledge into a 32-row network loses
+part of it.
+\item What else keeps the LLM out of inference? A small student trained on the LLM's own
+predictions~\citep{hinton2015distilling} is level with WSP at a similar cost. We also compare an LLM-written rule set
+weighed by logistic regression, in the spirit of FeatLLM~\citep{han2024featllm} (Section~\ref{sec:offline}).
+\end{enumerate}
+
+The answer is not a new state of the art, and we do not claim one. It is a controlled measurement of where the
+accuracy of LLM-written tabular networks comes from and of what it costs to keep the LLM out of the prediction loop.
+All data, code, written networks and agent transcripts are released, and every number in this paper is generated
+from the result files by a script.
+
+% ======================================================================================================
+\section{Related work}
+
+\paragraph{Weight-space programming.} \citet{takehi2026sparks} introduced the term and showed frontier LLMs
+reading networks' raw weights and writing small game-playing networks from scratch, with no gradient training. Benchmarks followed, among them
+WeightBench~\citep{marasini2026weightbench}, as did warnings: \citet{ahmed2026memorization} finds that the model's
+semantic judgements about a network lean on familiar datasets, naming CIFAR-10 for networks trained on other data.
+For tabular data, \citet{garridomerchan2026zeroshot} has an LLM write every weight as a literal number from a dataset
+shown in full; \citet{hoo2026weights} have an LLM program a tabular foundation model; \citet{yuan2026biowsp} write
+biomedical predictors from task cards without training examples; and CoreWSP~\citep{zenkner2026corewsp} is the
+closest work to ours, with the same model and the same agentic setting, evaluated on TabArena. Long before LLMs,
+knowledge-based artificial neural networks compiled symbolic rules into network weights and then refined them by
+training~\citep{towell1994kbann}.
+
+\paragraph{LLMs as tabular predictors.} TabLLM~\citep{hegselmann2023tabllm} serialises rows into text and
+classifies them with a language model; our ``LLM direct'' baseline belongs to this family, with a far larger model
+and no fine-tuning. TabLens~\citep{grushina2026tablens} studies zero- and few-shot LLM classification on label-scarce
+tables. \citet{bordt2024elephants} show that LLMs have memorised many popular tabular datasets, which is why we use
+post-cutoff data.
+
+\paragraph{LLM knowledge without the LLM at inference.} CAAFE~\citep{hollmann2023caafe} has an LLM write feature
+code that a standard learner then uses; \citet{kuken2024simple} find that LLMs propose mostly simple features.
+FeatLLM~\citep{han2024featllm} asks the LLM for class rules from a few examples, turns them into binary features and
+weighs them with a linear model, so prediction needs no LLM call; \citet{qiu2026prompts} organise LLM rules into
+decision trees. These are WSP's most direct rivals for the ``pay once, predict for free'' niche, and we compare with
+a FeatLLM-style variant. Knowledge distillation~\citep{hinton2015distilling} is the other obvious route: label data
+with the expensive model and train a cheap one.
+
+% ======================================================================================================
+\section{Method: writing a tabular network}
+\label{sec:method}
+
+Our WSP implementation, \texttt{wspml}, wraps the agent loop behind a scikit-learn-style
+estimator~\citep{pedregosa2011sklearn}.
+
+\paragraph{Brief.} The training split is summarised in a Markdown brief: column types and quantiles,
+class-conditional means, class shares per category, correlated pairs, example rows, and the user's description.
+Preprocessing is fixed and part of the model: median imputation and z-scores for numeric columns, one-hot encoding for
+categorical ones.
+
+\paragraph{Brew.} A Claude Code agent (Claude Opus~5.5, reasoning effort \emph{high}) works in an isolated folder that
+contains the brief, the training data, a helper library (e.g.\ \texttt{lib.hinge(net, 0, u, "plas", 140, scale=8)}
+writes a unit that fires when glucose exceeds 140) and three commands: free descriptive analysis of the training
+data, a free validity check of the network, and a \emph{budgeted} evaluation that reports metrics, the confusion
+matrix and the worst-scored examples. The agent writes a script that constructs a multilayer perceptron with one or
+two hidden layers of at most 64 units, setting each weight on purpose and describing each unit in words. A static
+check rejects fitting and optimisation libraries, least-squares solvers, subprocesses and network access; the
+scripts run in a sandbox without network. Every evaluated network is snapshotted, and the harness keeps the best one,
+so a failed attempt costs only budget.
+
+\paragraph{Small data.} With fewer than 100 training rows, the training rows double as the validation set (holding
+out part of 32 rows would waste labels). The agent is allowed 10 evaluations and \$3 per brew. In the post-cutoff
+study it used \num{wsp-tries-mean} evaluations on average, and a brew took \num{wsp-minutes-mean} minutes and
+\$\num{wsp-cost-mean}. The median network has \num{wsp-params-median} parameters (at most \num{wsp-params-max}).
+
+\paragraph{Contract.} Nothing in the final network comes from gradient descent or any other fitting routine. The
+static check cannot rule out an optimiser hand-coded in plain loops, so the transcripts are kept for audit.
+
+% ======================================================================================================
+\section{Post-cutoff protocol}
+\label{sec:protocol}
+
+\begin{table}[t]
+\centering\small
+\caption{Post-cutoff tasks. Every row is dated 1 July--30 November 2026, after the model's training cutoff; no task
+is a published dataset. Tasks are capped at 4,500 rows (random sample, fixed seed). \task{fx\_control} is the negative
+control.}
+\label{tab:tasks}
+\input{generated/tab_tasks.tex}
+\end{table}
+
+\paragraph{Tasks.} Table~\ref{tab:tasks} lists the tasks. Seven are built from Open-Meteo~\citep{zippenfenig2024openmeteo}:
+next-day rain, strong gusts, a drop of at least 2\,$^\circ$C in maximum temperature (28 cities), PM2.5 above the WHO
+24-hour guideline, ozone above 100\,$\mu$g/m$^3$ (CAMS air quality, 28 cities), significant wave height above
+2.5\,m (24 offshore points) and rising river discharge (GloFAS~\citep{harrigan2020glofas}, 24 large rivers). Two
+come from other sources: whether anyone reported feeling an earthquake of magnitude $\geq 2.5$ through the USGS
+``Did You Feel It?'' system~\citep{usgs_comcat,wald2011dyfi}, and whether a Hacker News story that reached 3 points
+went on to reach 20~\citep{hn_algolia}. The negative control, \task{fx\_control}, asks whether the euro will rise
+against one of 24 currencies on the next business day, from past returns and volatility (ECB reference
+rates~\citep{frankfurter}); no method should beat chance there. Each task comes with a short description of the kind
+a practitioner would write.
+
+\paragraph{Named and blind.} The blind version of a task shuffles the columns, renames them \texttt{f1}\dots\texttt{fn},
+maps each numeric column through a random affine transformation (random scale and sign, offset in $[-50, 50]$),
+replaces category and class labels with random codes, and replaces the description with ``Predict the target from the
+features. No other information is available.'' After z-scoring, the blind inputs equal the named ones up to sign, so
+the baselines see the same problem in both versions.
+
+\paragraph{Splits.} Each task has five random stratified splits with 32 training rows; every remaining row is test.
+Methods see only the training rows; the test rows never reach the agent's folder.
+
+\paragraph{Baselines.} All fitted baselines use the same z-score and one-hot features with default settings, and
+none is tuned: logistic regression, random forest~\citep{breiman2001rf} (300 trees),
+XGBoost~\citep{chen2016xgboost} (300 rounds) and TabPFN~v2~\citep{hollmann2025tabpfn} (package version 2.0.9, CPU).
+
+\paragraph{LLM direct.} The same model reads the description, the 32 labelled rows and 50 unlabelled test rows per
+call, and returns a probability for each test row, with no tools. To bound the cost, it is evaluated on a fixed
+random subsample of 200 test rows in splits 0--2, and WSP and TabPFN are rescored on exactly those rows.
+
+\paragraph{Statistics.} The unit of analysis is the task: we average the ROC AUC over a task's splits, because splits of
+one task share data and are not independent evidence. Over the \num{n-tasks} real tasks (the control excluded) we
+report the mean and median difference, the number of tasks won, a 95\% bootstrap interval over tasks, a two-sided
+exact Wilcoxon signed-rank test~\citep{wilcoxon1945}, and Holm's correction~\citep{holm1979} over the
+\num{n-comparisons} comparisons of Table~\ref{tab:tests}. The comparisons were fixed when the analysis script was
+written, which was after the first results were seen; the correction covers every comparison we report.
+
+% ======================================================================================================
+\section{Results}
+\label{sec:results}
+
+\begin{table}[t]
+\centering\small
+\caption{ROC AUC on the full test set (mean over 5 splits, 32 training rows). Bold: best among methods that see the
+column names; blind columns are the ablation.\iffeatllm{} FeatLLM-s.: FeatLLM-style rules (Section~\ref{sec:offline}).\fi}
+\label{tab:main}
+\resizebox{\linewidth}{!}{\input{generated/tab_main.tex}}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Paired comparisons across the \num{n-tasks} real tasks (task-level mean AUC). $\Delta$ = A $-$ B. Two-sided
+exact Wilcoxon signed-rank $p$, then Holm's correction over all rows of this table. ``Same rows'': the 200-row
+subsample of splits 0--2. ``Held-out rows'': the test rows outside that subsample.}
+\label{tab:tests}
+\resizebox{\linewidth}{!}{\input{generated/tab_tests.tex}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{generated/fig_gap.pdf}
+\caption{Value of domain knowledge per task: ROC AUC with names minus without. Each method is compared with its own
+blind run.}
+\label{fig:gap}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{generated/fig_same_rows.pdf}
+\caption{ROC AUC of each method on the same 200 test rows per split (named versions).}
+\label{fig:same}
+\end{minipage}
+\end{figure}
+
+\paragraph{Domain knowledge helps without memorisation.} With names and a description, the written networks reach a
+higher AUC than their blind twins on \num{wsp-named-blind-wins} tasks (Figure~\ref{fig:gap}, Table~\ref{tab:tests}):
+\num{wsp-named-blind-mean} on average (95\% CI \num{wsp-named-blind-lo} to \num{wsp-named-blind-hi}; Holm-adjusted
+$p=\num{wsp-named-blind-pholm}$). The gain is largest where the description carries causal structure that 32 rows
+cannot reveal: \task{quake\_felt} (\num{wsp-named-blind-quake_felt}; whether anyone feels a quake depends on whether
+people live near the epicentre, which latitude and longitude encode only for a reader who knows the map) and
+\task{river\_tomorrow} (\num{wsp-named-blind-river_tomorrow}; upstream rain reaches a large river with a delay). Where
+the signal is diffuse, or the blind data already show it, the gain is small: \task{waves\_tomorrow}
+(\num{wsp-named-blind-waves_tomorrow}), \task{rain\_tomorrow} (\num{wsp-named-blind-rain_tomorrow}) and
+\task{hn\_popular} (\num{wsp-named-blind-hn_popular}). The negative control stays at chance with names
+(\num{ctrl-wsp}) and without (\num{ctrl-wsp-blind}).
+
+\paragraph{Level with TabPFN v2 and a random forest.} With names, WSP is level with TabPFN~v2 (\num{wsp-tabpfn-mean},
+\num{wsp-tabpfn-wins} tasks, Holm-adjusted $p=\num{wsp-tabpfn-pholm}$). It is ahead of the random forest on
+\num{wsp-rf-wins} tasks (\num{wsp-rf-mean}; unadjusted $p=\num{wsp-rf-p}$, Holm-adjusted $p=\num{wsp-rf-pholm}$), a
+consistent but small edge that does not survive the correction. Without names it has no edge over either
+(Table~\ref{tab:main}).
+
+\paragraph{The LLM predicting directly is better.} On the same rows, the LLM that reads the description, the 32
+training rows and the test rows beats the written networks on \num{direct-wsp-wins} tasks (Figure~\ref{fig:same}):
+\num{direct-wsp-mean} AUC on average (95\% CI \num{direct-wsp-lo} to \num{direct-wsp-hi}; Holm-adjusted
+$p=\num{direct-wsp-pholm}$). It also beats TabPFN~v2 (\num{direct-tabpfn-mean}, \num{direct-tabpfn-wins} tasks).
+Its advantage is semantic: without names, it is level with TabPFN~v2 on the same rows
+(\num{directblind-tabpfnblind-mean}, $p=\num{directblind-tabpfnblind-p}$), and its own named-minus-blind gap
+(\num{direct-named-blind-mean}) is about as large as WSP's. Writing the knowledge into a network trained on nothing
+but 32 rows therefore loses part of what the model knows. On \task{fx\_control}, the direct predictions reach
+\num{ctrl-llmdirect} (splits ranging from \num{ctrl-direct-min} to \num{ctrl-direct-max}, 200 rows each). Rows of one
+date are correlated, because the euro moves against many currencies at once, so the effective sample is smaller than
+600 rows; we read this as noise but did not rerun it at a larger scale.
+
+% ======================================================================================================
+\section{Keeping the LLM out of inference}
+\label{sec:offline}
+
+The LLM-direct baseline needs an LLM call for every batch of predictions (\$\num{direct-cost-per1k} per 1,000 rows
+here), sends every row to the model provider, and is not reproducible bit for bit. WSP pays once. Two other designs
+also pay once, and we compare them with WSP.
+
+\paragraph{FeatLLM-style rules.} Following FeatLLM~\citep{han2024featllm}, the LLM reads the description and the 32
+training rows and writes 4--8 binary rules per class as one Python function; the rules become 0/1 features, and an
+L2 logistic regression ($C=1$) is fitted on the 32 rows. Three independent calls, each with the training rows in a
+different order, form an ensemble whose probabilities are averaged, at a total cost of \$\num{featllm-cost-mean} per
+split\iffeatllm\else{} (in the runs finished so far)\fi, comparable to one brew. This variant differs from the original in three ways: one prompt writes rules and code
+together, the weighting is a plain logistic regression, and the ensemble has three members. The generated code runs
+in the same sandbox as WSP's scripts. The blind version gets the blind table and description, as for WSP.
+
+\paragraph{Student on the LLM's labels.} The 200 rows labelled by the LLM-direct baseline are paired with their predicted
+probabilities and added to the 32 labelled rows (each soft-labelled row enters twice, as positive with weight $p$ and as
+negative with weight $1-p$). A logistic regression (the primary student, chosen before any result was seen) and a
+random forest are trained on them. These 200 rows then leave the test set: the student and all methods it is compared
+with are scored on the remaining test rows (``held-out rows''), which none of them has seen. The student costs what
+the 200 direct predictions cost, \$\num{direct-cost-mean} per split.
+
+\begin{table}[t]
+\centering\small
+\caption{Methods that need no LLM at prediction time, on the held-out test rows (splits 0--2; mean ROC AUC). The
+student is trained on 32 labelled rows plus 200 rows labelled by the LLM; those 200 rows are excluded from this test
+set for every method.}
+\label{tab:rest}
+\IfFileExists{generated/tab_rest.tex}{\input{generated/tab_rest.tex}}{\textcolor{red}{tab\_rest.tex missing}}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Claude cost per model (API-equivalent dollars reported by the Claude Code CLI) and what runs at prediction
+time.}
+\label{tab:cost}
+\resizebox{\linewidth}{!}{\input{generated/tab_cost.tex}}
+\end{table}
+
+\paragraph{The student matches WSP.} On the held-out rows (Table~\ref{tab:rest}), the logistic student reaches a
+mean AUC of \num{mean-distill_lrATrest}, against \num{mean-wspATrest} for WSP and \num{mean-tabpfn_v2ATrest} for
+TabPFN~v2. It is level with WSP (\num{distill-wsp-mean}, \num{distill-wsp-wins} tasks, Holm-adjusted
+$p=\num{distill-wsp-pholm}$) and, like WSP, ahead of TabPFN~v2 (\num{distill-tabpfn-mean},
+\num{distill-tabpfn-wins} tasks, Holm-adjusted $p=\num{distill-tabpfn-pholm}$); the random-forest student
+(\num{mean-distill_rfATrest}) is no different. So a plain distillation of the LLM's direct predictions, at about the
+cost of one brew, carries as much of the LLM's knowledge into a model without the LLM as hand-written weights do. What
+remains specific to WSP is that every unit is written and described on purpose, so the model can be read; the
+student's coefficients are fitted.
+
+\paragraph{FeatLLM-style rules.} \iffeatllm Named versus blind: \num{featllm-named-blind-mean}
+(\num{featllm-named-blind-wins} tasks). Against WSP: \num{featllm-wsp-mean} (\num{featllm-wsp-wins} tasks,
+Holm-adjusted $p=\num{featllm-wsp-pholm}$). % TODO(results): interpret once the run is complete.
+\else \textcolor{red}{Pending: the run covers splits 0--1 of every task and part of split 2; it will be completed and
+reported here.}\fi
+
+% ======================================================================================================
+\section{Public data: recognition, not only knowledge}
+\label{sec:pilot}
+
+\begin{table}[t]
+\centering\small
+\caption{Pilot on famous public datasets, 32 training rows (ROC AUC; 5 splits for named, 3 for the anonymised
+versions). \emph{Anon}: renamed columns and classes, no description. \emph{Blind}: as in the post-cutoff study.}
+\label{tab:pilot}
+\input{generated/tab_pilot.tex}
+\end{table}
+
+Before the post-cutoff study we ran the same protocol on three well-known datasets: Pima Indians diabetes, German credit
+and blood transfusion (Table~\ref{tab:pilot}). Named WSP had the best AUC on all three, by a wide margin on credit-g
+(\num{pilot-credit_g-wsp} against \num{pilot-credit_g-tabpfn} for TabPFN~v2). Renaming the columns barely hurt on Pima
+(\num{pilot-pima-anon-wsp}), and the transcripts show why: the agent recognised the dataset from its values (``The
+features map to the Pima diabetes set''), relabelled the blood-transfusion columns as recency, frequency, monetary
+value and time, and wrote a ``credit-style scorecard''. Only the blind version removed the advantage on Pima
+(\num{pilot-pima-blind-wsp} against \num{pilot-pima-blind-tabpfn}). On public data, anonymising column names does not
+separate knowledge from recognition; post-cutoff data does.
+
+% ======================================================================================================
+\section{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Few tasks.} Nine real tasks and one control. Effects of a few hundredths of AUC are measured with wide
+intervals, and the Holm correction makes several comparisons inconclusive.
+\item \textbf{Binary classification only}, ROC AUC only.
+\item \textbf{32 training rows only.} We do not know how the gaps change with more rows. CoreWSP evaluates 500 rows and
+full training sets~\citep{zenkner2026corewsp}; with more rows, fitted learners and TabPFN have more to work with, and
+the value of the description is likely to shrink.
+\item \textbf{One LLM} (Claude Opus~5.5, effort \emph{high}), for WSP, the rules and the direct predictions.
+\item \textbf{LLM direct on a subsample}: 200 rows in 3 of 5 splits, to bound cost. It also sees 50 unlabelled test
+rows per call, a transductive advantage the other methods do not have.
+\item \textbf{Random splits, not temporal.} Rows of the same city, river or day appear in training and test.
+\item \textbf{``Tomorrow'' features are observed values.} Where a task uses tomorrow's weather as an input (PM2.5,
+ozone, waves, river), it is the archived value for that day, not a forecast, although some descriptions say
+``forecast''. All methods see the same inputs.
+\item \textbf{Post-cutoff rows, not post-cutoff knowledge.} The rows cannot be memorised, but the model knows the
+climate of each city and region, which is legitimate domain knowledge and part of what we measure.
+\item \textbf{One blinding seed.} The same random affine map and column order are used in every split.
+\item \textbf{Old TabPFN in the main comparison.} TabPFN~v2 (package 2.0.9); newer TabPFN models exist.
+\end{itemize}
+
+\section{Conclusion}
+
+On data that cannot have been memorised, an LLM writing a small network by hand uses domain knowledge to real
+effect: with 32 rows, names and a description raise AUC on \num{wsp-named-blind-wins} tasks, enough to match TabPFN~v2. The same LLM predicting the rows directly does better still, so the network is not the
+best way to use the knowledge. What WSP offers is a different trade-off: a few hundred readable weights, built once
+for well under a dollar, that need no LLM, no training data and no network at prediction time. A student trained on
+the LLM's predictions offers the same accuracy at the same price, so that trade-off is about readability, not about
+getting the knowledge out of the LLM.
+
+\paragraph{Reproducibility.} All code, the post-cutoff data, every written network with its explanation, the results
+file and the scripts that generate every table, figure and number of this paper are released with it.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+% ======================================================================================================
+\appendix
+\section{Run audit}
+\label{app:audit}
+
+We report every deviation found while auditing the runs.
+\begin{itemize}
+\item \textbf{Brews cut short.} \num{n-superseded-brews} brews of the first run ended with a usage-limit error after
+their first evaluations; the harness had kept the best network so far. They were discarded and brewed again. The runner
+now stops at the first usage-limit error and records nothing for an unfinished brew. Superseded records are kept in
+\texttt{superseded.jsonl}.
+\item \textbf{Prior-filled direct predictions.} An early version of the direct baseline replaced unparseable answers
+with the training class prior. Three records hit by usage-limit errors were found and rerun before this paper; an audit
+that rebuilt every prompt and matched it to the saved sessions found \num{n-superseded-direct} more records in which
+the last 50 of 200 rows had been filled this way. They were rerun. Every remaining direct record is reproduced exactly
+from the saved model answers.
+\item \textbf{Agent isolation.} In the first runs the agent's workspace sat inside the project repository, so the
+agent could reach MCP servers from the user's own configuration (a browser, in some runs) and the project's memory
+notes. In the \num{n-brews} brews behind
+the results, no agent called an MCP tool, read the test data or the validation folder, or, in the blind runs, named
+the domain. Two early agents wrote notes about the shell environment to the memory folder. The rerun brews and all
+FeatLLM-style calls ran outside the repository, without MCP servers.
+\end{itemize}
+
+\end{document}

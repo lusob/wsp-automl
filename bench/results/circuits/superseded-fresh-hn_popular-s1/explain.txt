@@ -1,0 +1,36 @@
+WSP classification model: 13 -> 12 -> 2 (relu), 194 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: posted before 12 UTC, ramp: less competition for the front page
+  u1: posted before 8 UTC, cancels unit 0's ramp so the bonus is flat overnight
+  u2: short, punchy title (below 7 words) (log-odds +0.30 at 3 words)
+  u3: Show HN (log-odds +0.50)
+  u4: Ask HN (log-odds +0.30)
+  u5: number in title (log-odds +0.40)
+  u6: (year)/[pdf] tag: curated classic or paper (log-odds +0.40)
+  u7: blog platform link (log-odds +0.40)
+  u8: video link: rarely upvoted (log-odds -0.70)
+  u9: github link (log-odds +0.10)
+  u10: weekend ramp (log-odds +0.10 Sat, +0.20 Sun)
+  u11: question mark but not Ask HN: clickbait-ish headline (log-odds -0.20)
+
+CIRCUIT.md:
+# Circuit: additive log-odds score (13 -> 12 relu -> 2), try 1
+
+Start at log-odds -1.4 for "popular" and add small bonuses; predict popular if the sum is above 0.
+
+- **u0, u1 quiet hours**: +0.8 for posts up to 08 UTC, fading to 0 at 12 UTC. Strongest pattern in the data (6 of 7 positives).
+- **u2 short title**: 0 at 7+ words, rising to +0.3 at 3 words.
+- **u3 Show HN** +0.5, **u4 Ask HN** +0.3, **u5 number in title** +0.4.
+- **u6 (year)/[pdf] tag** +0.4: prior belief; the only training example is a negative.
+- **u7 blog platform** +0.4, **u8 video** -0.7, **u9 github** +0.1: one or two rows each, so mostly prior belief.
+- **u10 weekend** +0.1 Saturday, +0.2 Sunday; **u11 question mark outside Ask HN** -0.2: prior belief.
+
+No single bonus reaches "popular"; it takes a combination, e.g. quiet hours + number + very short title.
+
+## Caveats
+- All scores are in-sample on 32 rows (7 positive). Weights were chosen after seeing the labels.
+- Try 1 scored 27/32 (majority baseline 25/32), but one of those is luck: Show HN + github + quiet hours + 7 or more
+  words on a weekday sums to exactly 0, so rounding decides. Two training rows with opposite labels sit there and both
+  came out right. Any deliberate tie-break gives 26/32. Treat that combination as a coin flip.
+- 5 of 7 popular stories are missed; fixing them would have meant tuning weights to individual rows.

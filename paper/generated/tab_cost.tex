@@ -1,0 +1,11 @@
+\begin{tabular}{lrll}
+\toprule
+Method & Claude cost to build & Claude cost to predict & Deployed artefact \\
+\midrule
+WSP (this work) & \$0.38 & none & MLP weights \\
+FeatLLM-style rules + LR & \$0.17 & none & rule code + LR \\
+Student on LLM labels (200 rows) & \$0.27 & none & LR or RF \\
+LLM direct & -- & \$1.37 per 1{,}000 rows & none (LLM at every call) \\
+TabPFN, RF, LogReg, XGBoost & \$0 & none & model (TabPFN also ships the rows) \\
+\bottomrule
+\end{tabular}

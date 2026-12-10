@@ -1,20 +1,19 @@
-# Circuit: additive log-odds score for "reaches 20 points"
+# Circuit: "posted in the European-afternoon / US-morning window, and not a Show HN"
 
-One ReLU layer, 13 of 16 units used. Each unit adds to log-odds(popular), split evenly (+/-) over the two logits.
-The base is -1.7: an ordinary link, posted on a weekday night, not a Show HN.
+Network: 12 -> 5 (relu) -> 2. Logit for `not` is fixed at 0; only the `popular` logit varies.
 
-- **u0-u4, flags:** Show HN -1.3, Ask HN +0.1, (year)/[pdf] tag +0.9, number in title +0.3, question mark -0.3.
-- **u5-u7, link kind:** video -0.6, big news +0.2, github that is not a Show HN +0.3 (an AND-NOT unit). Others 0.
-- **u8-u10, UTC hour:** 0 until 05, rises to +1.0 at 10, flat to 19, then -0.08 per hour.
-- **u11-u12, weekend:** +0.25 on Saturday and Sunday.
-- **Unused:** title length (no clear pattern in 32 rows); u13-u15 are zero.
+Layer 1 (hand-set detectors):
+- u0..u3 = relu(hour-10), relu(hour-11), relu(hour-16), relu(hour-17), with 1 unit per raw UTC hour.
+  Combined as (u0-u1) - (u2-u3), they give an exact 0/1 indicator for **11 <= utc_hour <= 16**,
+  i.e. 7am-noon US Eastern, when HN traffic peaks.
+- u4 = is_show_hn as raw 0/1. Show HN posts reach 20 points less often (0/7 here).
 
-**Decisions:** "popular" is mainly predicted for (year)/[pdf]-tagged stories posted in the daytime, or when several
-smaller positives stack up. Everything else is "not", with probabilities that still rank stories by the score.
+Read-out (popular logit):
+- bias = log(0.16/0.84) ≈ -1.66. Outside the window a story has a ~16% chance and is predicted `not`.
+- +2.4 × window indicator. A non-Show-HN story inside the window gets ~68% → predicted `popular`.
+- -1.5 × Show HN. This pushes Show HN posts back to `not` even when they're inside the window (~31% chance).
 
-**Where the weights come from:** Show HN (0/7 popular) and night hours (0/10 for 00-05 UTC) agree with the training rows.
-Ask HN and the year/pdf tag never occur in training, so those weights are domain priors only. The others rest on
-very few rows and are mostly prior too.
+Title length, numbers, question marks, link kind and weekday are ignored on purpose. With 32 rows
+their class differences are within noise.
 
-**Result (try 1 of 10, in-sample):** accuracy 0.781, equal to the majority baseline: it predicts "not" for all 32 rows.
-Log loss is 0.426. No further tries were used, since the remaining misses could only be fixed by fitting single rows.
+Result (in-sample): accuracy 0.844 (trivial baseline 0.781), log loss 0.398.

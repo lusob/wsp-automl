@@ -1,0 +1,17 @@
+{
+ "brew_id": "20261209-220744-88ea7e",
+ "best_try": 1,
+ "tries": [
+  {
+   "try": 1,
+   "accuracy": 0.78125,
+   "balanced_accuracy": 0.5,
+   "log_loss": 0.4256850256513927,
+   "selection": 0.7808243149743486
+  }
+ ],
+ "cost_usd": 0.2814816,
+ "seconds": 51.56809616088867,
+ "error": "success: You've hit your 5-hour limit \u00b7 resets 2:50am (Europe/Madrid)",
+ "turns": 19
+}

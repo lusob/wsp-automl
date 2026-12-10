@@ -1,0 +1,200 @@
+\begin{thebibliography}{29}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Ahmed(2026)]{ahmed2026memorization}
+Nazmus~Sakib Ahmed.
+\newblock Can an {LLM} actually reason and program about neural network's
+  weights or is it just memorization on steroids? exploring ``weight-space
+  programming'', 2026.
+
+\bibitem[{Algolia}(2026)]{hn_algolia}
+{Algolia}.
+\newblock Hacker news search {API}.
+\newblock \url{https://hn.algolia.com/api}, 2026.
+\newblock Accessed December 2026.
+
+\bibitem[Bordt et~al.(2024)Bordt, Nori, and Caruana]{bordt2024elephants}
+Sebastian Bordt, Harsha Nori, and Rich Caruana.
+\newblock Elephants never forget: Testing language models for memorization of
+  tabular data, 2024.
+
+\bibitem[Breiman(2001)]{breiman2001rf}
+Leo Breiman.
+\newblock Random forests.
+\newblock \emph{Machine Learning}, 45\penalty0 (1):\penalty0 5--32, 2001.
+\newblock \doi{10.1023/A:1010933404324}.
+
+\bibitem[Chen and Guestrin(2016)]{chen2016xgboost}
+Tianqi Chen and Carlos Guestrin.
+\newblock {XGBoost}: A scalable tree boosting system.
+\newblock In \emph{Proceedings of the 22nd ACM SIGKDD International Conference
+  on Knowledge Discovery and Data Mining}, pages 785--794, 2016.
+\newblock \doi{10.1145/2939672.2939785}.
+
+\bibitem[Erickson et~al.(2025)Erickson, Purucker, Tschalzev, Holzm{\"u}ller,
+  et~al.]{erickson2025tabarena}
+Nick Erickson, Lennart Purucker, Andrej Tschalzev, David Holzm{\"u}ller, et~al.
+\newblock {TabArena}: A living benchmark for machine learning on tabular data.
+\newblock In \emph{Advances in Neural Information Processing Systems, Datasets
+  and Benchmarks Track}, 2025.
+\newblock arXiv:2506.16791.
+
+\bibitem[Frankfurter()]{frankfurter}
+Frankfurter.
+\newblock Frankfurter: open-source currency data {API} (european central bank
+  reference rates).
+\newblock \url{https://frankfurter.dev}, 2026.
+\newblock Accessed December 2026.
+
+\bibitem[Garrido-Merch{\'a}n(2026)]{garridomerchan2026zeroshot}
+Eduardo~C. Garrido-Merch{\'a}n.
+\newblock Zero-shot weight-space programming for prediction and classification
+  of target variables in structured datasets, 2026.
+
+\bibitem[Grushina et~al.(2026)Grushina, Kuvshinova, Kostromina, Temirkhanov,
+  Mitrovic, and Simakov]{grushina2026tablens}
+Daria Grushina, Kseniia Kuvshinova, Alina Kostromina, Aziz Temirkhanov, Mile
+  Mitrovic, and Dmitry Simakov.
+\newblock Do you even need more data? rethinking {LLM} deployment for
+  label-scarce tabular classification with {TabLens}, 2026.
+
+\bibitem[Han et~al.(2024)Han, Yoon, Arik, and Pfister]{han2024featllm}
+Sungwon Han, Jinsung Yoon, Sercan~{\"O}. Arik, and Tomas Pfister.
+\newblock Large language models can automatically engineer features for
+  few-shot tabular learning.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}, volume 235 of \emph{Proceedings of Machine Learning
+  Research}, pages 17454--17479, 2024.
+
+\bibitem[Harrigan et~al.(2020)Harrigan, Zsoter, Alfieri, Prudhomme, Salamon,
+  Wetterhall, et~al.]{harrigan2020glofas}
+Shaun Harrigan, Ervin Zsoter, Lorenzo Alfieri, Christel Prudhomme, Peter
+  Salamon, Fredrik Wetterhall, et~al.
+\newblock {GloFAS-ERA5} operational global river discharge reanalysis
+  1979--present.
+\newblock \emph{Earth System Science Data}, 12\penalty0 (3):\penalty0
+  2043--2060, 2020.
+\newblock \doi{10.5194/essd-12-2043-2020}.
+
+\bibitem[Hegselmann et~al.(2023)Hegselmann, Buendia, Lang, Agrawal, Jiang, and
+  Sontag]{hegselmann2023tabllm}
+Stefan Hegselmann, Alejandro Buendia, Hunter Lang, Monica Agrawal, Xiaoyi
+  Jiang, and David Sontag.
+\newblock {TabLLM}: Few-shot classification of tabular data with large language
+  models.
+\newblock In \emph{Proceedings of the 26th International Conference on
+  Artificial Intelligence and Statistics (AISTATS)}, volume 206 of
+  \emph{Proceedings of Machine Learning Research}, pages 5549--5581, 2023.
+
+\bibitem[Hinton et~al.(2015)Hinton, Vinyals, and Dean]{hinton2015distilling}
+Geoffrey Hinton, Oriol Vinyals, and Jeff Dean.
+\newblock Distilling the knowledge in a neural network, 2015.
+
+\bibitem[Hollmann et~al.(2023)Hollmann, M{\"u}ller, and
+  Hutter]{hollmann2023caafe}
+Noah Hollmann, Samuel M{\"u}ller, and Frank Hutter.
+\newblock Large language models for automated data science: Introducing {CAAFE}
+  for context-aware automated feature engineering.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~36, pages 44753--44775, 2023.
+
+\bibitem[Hollmann et~al.(2025)Hollmann, M{\"u}ller, Purucker, Krishnakumar,
+  K{\"o}rfer, Hoo, Schirrmeister, and Hutter]{hollmann2025tabpfn}
+Noah Hollmann, Samuel M{\"u}ller, Lennart Purucker, Arjun Krishnakumar, Max
+  K{\"o}rfer, Shi~Bin Hoo, Robin~Tibor Schirrmeister, and Frank Hutter.
+\newblock Accurate predictions on small data with a tabular foundation model.
+\newblock \emph{Nature}, 637\penalty0 (8045):\penalty0 319--326, 2025.
+\newblock \doi{10.1038/s41586-024-08328-6}.
+
+\bibitem[Holm(1979)]{holm1979}
+Sture Holm.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6\penalty0 (2):\penalty0
+  65--70, 1979.
+
+\bibitem[Hoo et~al.(2026)Hoo, Buehler, Swelam, Hutter, and
+  Purucker]{hoo2026weights}
+Shi~Bin Hoo, Magnus Buehler, Omar Swelam, Frank Hutter, and Lennart Purucker.
+\newblock Weights \& caches: {LLMs} can program tabular foundation models,
+  2026.
+
+\bibitem[K{\"u}ken et~al.(2024)K{\"u}ken, Purucker, and
+  Hutter]{kuken2024simple}
+Jaris K{\"u}ken, Lennart Purucker, and Frank Hutter.
+\newblock Large language models engineer too many simple features for tabular
+  data, 2024.
+
+\bibitem[Marasini et~al.(2026)Marasini, Khadka, and
+  Rahimi]{marasini2026weightbench}
+Aayush Marasini, Barsat Khadka, and Nick Rahimi.
+\newblock {WeightBench}: Evaluating language models as weight-space
+  programmers, 2026.
+
+\bibitem[Pedregosa et~al.(2011)Pedregosa, Varoquaux, Gramfort, Michel,
+  et~al.]{pedregosa2011sklearn}
+Fabian Pedregosa, Ga{\"e}l Varoquaux, Alexandre Gramfort, Vincent Michel,
+  et~al.
+\newblock Scikit-learn: Machine learning in {P}ython.
+\newblock \emph{Journal of Machine Learning Research}, 12\penalty0
+  (85):\penalty0 2825--2830, 2011.
+
+\bibitem[Qiu et~al.(2026)Qiu, Du, Diao, He, and Li]{qiu2026prompts}
+Yue Qiu, Zekang Du, Yiqun Diao, Bingsheng He, and Qinbin Li.
+\newblock From prompts to trees: Effective {LLM}-guided tree generation for
+  few-shot tabular classification, 2026.
+
+\bibitem[Takehi et~al.(2026)Takehi, Teoh, Zhang, and Khattab]{takehi2026sparks}
+Rikiya Takehi, Jayden Teoh, Alex Zhang, and Omar Khattab.
+\newblock Sparks of weight-space programming: {LLMs} can natively read \& write
+  neural network weights.
+\newblock Blog post, MIT CSAIL, November 2026.
+\newblock URL \url{https://rikiyat.github.io/blog/weight-space-programming/}.
+
+\bibitem[Towell and Shavlik(1994)]{towell1994kbann}
+Geoffrey~G. Towell and Jude~W. Shavlik.
+\newblock Knowledge-based artificial neural networks.
+\newblock \emph{Artificial Intelligence}, 70\penalty0 (1--2):\penalty0
+  119--165, 1994.
+\newblock \doi{10.1016/0004-3702(94)90105-8}.
+
+\bibitem[{U.S. Geological Survey}(2026)]{usgs_comcat}
+{U.S. Geological Survey}.
+\newblock {ANSS} comprehensive earthquake catalog ({ComCat}) event web service.
+\newblock \url{https://earthquake.usgs.gov/fdsnws/event/1/}, 2026.
+\newblock Accessed December 2026.
+
+\bibitem[Wald et~al.(2011)Wald, Quitoriano, Worden, Hopper, and
+  Dewey]{wald2011dyfi}
+David~J. Wald, Vincent Quitoriano, C.~Bruce Worden, Margaret Hopper, and
+  James~W. Dewey.
+\newblock {USGS} ``{Did You Feel It?}'' internet-based macroseismic intensity
+  maps.
+\newblock \emph{Annals of Geophysics}, 54\penalty0 (6), 2011.
+\newblock \doi{10.4401/ag-5354}.
+
+\bibitem[Wilcoxon(1945)]{wilcoxon1945}
+Frank Wilcoxon.
+\newblock Individual comparisons by ranking methods.
+\newblock \emph{Biometrics Bulletin}, 1\penalty0 (6):\penalty0 80--83, 1945.
+\newblock \doi{10.2307/3001968}.
+
+\bibitem[Yuan et~al.(2026)Yuan, Cao, Wu, Shen, et~al.]{yuan2026biowsp}
+Yucheng Yuan, Shuying Cao, Fang Wu, Shuaike Shen, et~al.
+\newblock {BioWSP}: {LLM} agents are strong weight-space programmers for
+  diverse biomedical {ML} tasks, 2026.
+
+\bibitem[Zenkner et~al.(2026)Zenkner, Bartelt, Herre, and
+  Birsan]{zenkner2026corewsp}
+Janis Zenkner, Christian Bartelt, Markus Herre, and Mihail Birsan.
+\newblock Neural engineering with weight-space programming: Efficient tabular
+  predictors built by {LLMs}, 2026.
+
+\bibitem[Zippenfenig(2024)]{zippenfenig2024openmeteo}
+Patrick Zippenfenig.
+\newblock Open-meteo.com weather {API}, 2024.
+
+\end{thebibliography}

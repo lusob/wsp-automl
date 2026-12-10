@@ -2,44 +2,24 @@
 import numpy as np
 import lib
 
-net = lib.Net([4], act="relu")
-F = lib.feat
+net = lib.Net([3], act="relu")
 
-# --- Units 0/1: linear risk score for class c1 (z units), passed through a relu pair ---
-# main signals: low f2 and f14 (strongly correlated pair, averaged), low f7
-w = np.zeros(lib.N_IN)
-w[F("f2")] = -0.5
-w[F("f14")] = -0.5
-w[F("f7")] = -0.6
-# secondary signals: high f3, low f10, high f6 lean c1
-w[F("f3")] = 0.3
-w[F("f10")] = -0.3
-w[F("f6")] = 0.2
-# c1 mean score ~ +1.8, c0 mean ~ -0.8; threshold tilted toward the c0 majority
-thr = 0.55
+T_F2 = 37.065          # gap between last c1 (37.060) and first c0 (37.072) when sorted by f2
+SAT = 0.5              # c1 evidence saturates 0.5 std below the threshold
+T_SAT = lib.raw("f2", lib.z("f2", T_F2) - SAT)   # ~36.79 raw
 
-net.W[0][0] = w
-net.b[0][0] = -thr
-net.W[0][1] = -w
-net.b[0][1] = thr
-net.describe(0, 0, "relu(score - 0.55): evidence for c1 (low f2/f14/f7/f10, high f3/f6)")
-net.describe(0, 1, "relu(0.55 - score): evidence for c0 (high f2/f14/f7/f10, low f3/f6)")
+lib.hinge(net, 0, 0, "f2", T_F2, scale=1, above=True)
+lib.hinge(net, 0, 1, "f2", T_F2, scale=1, above=False)
+lib.hinge(net, 0, 2, "f2", T_SAT, scale=1, above=False)
+net.describe(0, 0, "f2 above 37.065, std units -> linear evidence for c0")
+net.describe(0, 1, "f2 below 37.065, std units -> evidence for c1")
+net.describe(0, 2, "f2 below ~36.79 -> subtracted from u1 so c1 evidence caps (12 low-f2 rows: 10 c1, 2 c0)")
 
-# --- Units 2/3: saturating gate 'f2 clearly high' = clamp((f2 - 37.05) / 0.25, 0, 1) ---
-# no training c1 has f2 above 37.06; the gate ramps from 37.05 to 37.30
-j2 = F("f2")
-lo, width = 37.05, 0.25
-s = lib.per_raw("f2", 1.0 / width)          # z-weight giving slope 1 per `width` raw units
-net.W[0][2, j2] = s
-net.b[0][2] = -s * lib.z("f2", lo)
-net.W[0][3, j2] = s
-net.b[0][3] = -s * lib.z("f2", lo) - 1.0
-net.describe(0, 2, "ramp: f2 above 37.05 (reaches 1 at 37.30)")
-net.describe(0, 3, "ramp: f2 above 37.30 (subtracted from unit 2 to saturate the gate at 1)")
+K = 4.0    # logits per std of f2 near the threshold
+# score = logit(c1) - logit(c0) = K*(u1 - u2) - K*u0  -> capped at K*SAT = 2 on the c1 side
+w = np.array([-K, K, -K])
+net.W[1][1, :] = w / 2
+net.W[1][0, :] = -w / 2
+net.b[1][:] = 0.0
 
-# --- Read-out: logit_c1 - logit_c0 = k*(score - thr) - G*gate, split symmetrically ---
-k, G = 2.5, 3.0
-d = np.array([k, -k, -G, G])   # contribution to (logit1 - logit0)
-net.W[1][1] = d / 2
-net.W[1][0] = -d / 2
 net.save()
