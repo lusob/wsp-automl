@@ -89,7 +89,9 @@ def holm(rows: list[dict]) -> None:
 
 
 def signed(x: float) -> str:
-    return f"{x:+.3f}".replace("+", "+").replace("-", "$-$") if x < 0 else f"{x:+.3f}"
+    if abs(x) < 0.0005:  # rounds to zero: no sign
+        return "0.000"
+    return f"{x:+.3f}".replace("-", "$-$")
 
 
 def pfmt(p: float) -> str:
@@ -260,6 +262,9 @@ def main():
     tex_table("tab_tests.tex", ["Comparison (A $-$ B)", "Mean $\\Delta$", "95\\% CI", "Median", "A wins", "$p$",
                                 "$p_\\text{Holm}$"], rows, "lrcrrrr")
     num("n-comparisons", str(len(fam)))
+    pmin = 2 / 2 ** len(TASKS)  # smallest two-sided exact Wilcoxon p with this many tasks (all differences one sign)
+    num("wilcoxon-pmin", pmin, "{:.4f}")
+    num("holm-floor", len(fam) * pmin, "{:.3f}")
 
     # ---------------- negative control
     for m, suf in [("wsp", ""), ("wsp", "_blind"), ("tabpfn_v2", ""), ("random_forest", ""), ("featllm", ""),

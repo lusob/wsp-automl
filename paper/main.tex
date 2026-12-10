@@ -23,8 +23,7 @@
 \newcommand{\task}[1]{\texttt{#1}}
 
 \title{Knowledge or Memorisation? Weight-Space Programming\\on Post-Cutoff Tabular Data}
-% TODO(author): name, affiliation (or "Independent researcher") and contact e-mail
-\author{Author Name\\Independent researcher\\\texttt{author@example.org}}
+\author{Luis Sobrecueva Men\'endez\\Independent researcher, Spain\\\texttt{luis@sobrecueva.com}}
 \date{}
 
 \begin{document}
@@ -37,15 +36,16 @@ learners, but it evaluates them on public benchmarks that the LLM may have memor
 knowledge from recognition of the dataset. We test WSP on \num{n-tasks} binary classification tasks built from data
 recorded \emph{after} the model's training cutoff (July--November 2026), each in a named version and in a blind
 version with scrambled, anonymous columns, plus a negative control. With 32 training rows, Claude Opus~5.5 writes
-networks whose ROC AUC is \num{wsp-named-blind-absmean} higher with names than without
-(\num{wsp-named-blind-wins} tasks; Holm-adjusted $p=\num{wsp-named-blind-pholm}$), so the knowledge carried by
-the description helps even when memorisation is impossible. The written networks are level with TabPFN~v2 and
-usually ahead of a random forest, though neither difference survives correction for multiple comparisons. The same LLM, however, uses that knowledge better when it predicts the test rows
-directly: it beats the written networks on the same rows by \num{direct-wsp-absmean} AUC
-(\num{direct-wsp-wins} tasks; Holm-adjusted $p=\num{direct-wsp-pholm}$). A cheaper way to keep the LLM out of inference does as well: a logistic regression trained on 200 rows labelled by
-the LLM is level with the written networks on held-out rows (\num{distill-wsp-mean} AUC, \num{distill-wsp-wins}
-tasks), at a similar one-off cost. WSP's case therefore rests on what it delivers after the build
-(a few hundred readable weights that need no LLM, no training data and no network access), not on accuracy. Code,
+networks whose ROC AUC is \num{wsp-named-blind-absmean} higher with names than without, on
+\num{wsp-named-blind-wins} tasks (Wilcoxon $p=\num{wsp-named-blind-p}$; \num{wsp-named-blind-pholm} after Holm
+correction over all \num{n-comparisons} comparisons we report). Two other ways of using the same LLM show the same
+gain from names, and the negative control stays at chance: the knowledge carried by the description helps even when
+memorisation is impossible. The written networks are level with TabPFN~v2. The same LLM predicting the test rows
+directly does better, on \num{direct-wsp-wins} tasks (\num{direct-wsp-mean} AUC). Two simpler designs that also keep
+the LLM out of inference are level with WSP: LLM-written rules weighed by a logistic regression (FeatLLM-style,
+\num{featllm-wsp-mean}) and a logistic regression trained on 200 rows labelled by the LLM
+(\num{distill-wsp-mean}), both at or below WSP's cost. On this evidence, hand-written weights are a sound but not a
+superior way to compile an LLM's knowledge into a small offline model. Code,
 data, every written network and all agent transcripts are released.
 \end{abstract}
 
@@ -83,9 +83,9 @@ average, while the negative control stays at chance.
 after correction). But the same LLM predicting the rows directly is
 better on \num{direct-wsp-wins} tasks, by \num{direct-wsp-absmean} AUC. Writing knowledge into a 32-row network loses
 part of it.
-\item What else keeps the LLM out of inference? A small student trained on the LLM's own
-predictions~\citep{hinton2015distilling} is level with WSP at a similar cost. We also compare an LLM-written rule set
-weighed by logistic regression, in the spirit of FeatLLM~\citep{han2024featllm} (Section~\ref{sec:offline}).
+\item What else keeps the LLM out of inference? An LLM-written rule set weighed by logistic regression, in the spirit
+of FeatLLM~\citep{han2024featllm}, and a small student trained on the LLM's own
+predictions~\citep{hinton2015distilling} are both level with WSP, at or below its cost (Section~\ref{sec:offline}).
 \end{enumerate}
 
 The answer is not a new state of the art, and we do not claim one. It is a controlled measurement of where the
@@ -197,7 +197,10 @@ one task share data and are not independent evidence. Over the \num{n-tasks} rea
 report the mean and median difference, the number of tasks won, a 95\% bootstrap interval over tasks, a two-sided
 exact Wilcoxon signed-rank test~\citep{wilcoxon1945}, and Holm's correction~\citep{holm1979} over the
 \num{n-comparisons} comparisons of Table~\ref{tab:tests}. The comparisons were fixed when the analysis script was
-written, which was after the first results were seen; the correction covers every comparison we report.
+written, which was after the first results were seen; the correction covers every comparison we report. With
+\num{n-tasks} tasks, the smallest attainable two-sided Wilcoxon $p$ is \num{wilcoxon-pmin} (every task favouring the
+same method), so no Holm-adjusted $p$ in this family can fall below \num{holm-floor}. We therefore read the evidence
+from effect sizes, bootstrap intervals and consistency across methods, and report both $p$-values.
 
 % ======================================================================================================
 \section{Results}
@@ -237,8 +240,11 @@ blind run.}
 
 \paragraph{Domain knowledge helps without memorisation.} With names and a description, the written networks reach a
 higher AUC than their blind twins on \num{wsp-named-blind-wins} tasks (Figure~\ref{fig:gap}, Table~\ref{tab:tests}):
-\num{wsp-named-blind-mean} on average (95\% CI \num{wsp-named-blind-lo} to \num{wsp-named-blind-hi}; Holm-adjusted
-$p=\num{wsp-named-blind-pholm}$). The gain is largest where the description carries causal structure that 32 rows
+\num{wsp-named-blind-mean} on average (95\% CI \num{wsp-named-blind-lo} to \num{wsp-named-blind-hi};
+$p=\num{wsp-named-blind-p}$, Holm-adjusted \num{wsp-named-blind-pholm}). The two other methods that read the same
+description show the same pattern with their own blind runs: the LLM predicting directly gains
+\num{direct-named-blind-mean} (\num{direct-named-blind-wins} tasks) and the FeatLLM-style rules gain
+\num{featllm-named-blind-mean} (\num{featllm-named-blind-wins} tasks); all three bootstrap intervals exclude zero. The gain is largest where the description carries causal structure that 32 rows
 cannot reveal: \task{quake\_felt} (\num{wsp-named-blind-quake_felt}; whether anyone feels a quake depends on whether
 people live near the epicentre, which latitude and longitude encode only for a reader who knows the map) and
 \task{river\_tomorrow} (\num{wsp-named-blind-river_tomorrow}; upstream rain reaches a large river with a delay). Where
@@ -255,8 +261,10 @@ consistent but small edge that does not survive the correction. Without names it
 
 \paragraph{The LLM predicting directly is better.} On the same rows, the LLM that reads the description, the 32
 training rows and the test rows beats the written networks on \num{direct-wsp-wins} tasks (Figure~\ref{fig:same}):
-\num{direct-wsp-mean} AUC on average (95\% CI \num{direct-wsp-lo} to \num{direct-wsp-hi}; Holm-adjusted
-$p=\num{direct-wsp-pholm}$). It also beats TabPFN~v2 (\num{direct-tabpfn-mean}, \num{direct-tabpfn-wins} tasks).
+\num{direct-wsp-mean} AUC on average (95\% CI \num{direct-wsp-lo} to \num{direct-wsp-hi}; $p=\num{direct-wsp-p}$,
+Holm-adjusted \num{direct-wsp-pholm}, the floor of this family). It also beats TabPFN~v2 (\num{direct-tabpfn-mean},
+\num{direct-tabpfn-wins} tasks) and the FeatLLM-style rules (\num{direct-featllm-mean}, \num{direct-featllm-wins}
+tasks).
 Its advantage is semantic: without names, it is level with TabPFN~v2 on the same rows
 (\num{directblind-tabpfnblind-mean}, $p=\num{directblind-tabpfnblind-p}$), and its own named-minus-blind gap
 (\num{direct-named-blind-mean}) is about as large as WSP's. Writing the knowledge into a network trained on nothing
@@ -307,19 +315,27 @@ time.}
 
 \paragraph{The student matches WSP.} On the held-out rows (Table~\ref{tab:rest}), the logistic student reaches a
 mean AUC of \num{mean-distill_lrATrest}, against \num{mean-wspATrest} for WSP and \num{mean-tabpfn_v2ATrest} for
-TabPFN~v2. It is level with WSP (\num{distill-wsp-mean}, \num{distill-wsp-wins} tasks, Holm-adjusted
-$p=\num{distill-wsp-pholm}$) and, like WSP, ahead of TabPFN~v2 (\num{distill-tabpfn-mean},
-\num{distill-tabpfn-wins} tasks, Holm-adjusted $p=\num{distill-tabpfn-pholm}$); the random-forest student
-(\num{mean-distill_rfATrest}) is no different. So a plain distillation of the LLM's direct predictions, at about the
-cost of one brew, carries as much of the LLM's knowledge into a model without the LLM as hand-written weights do. What
-remains specific to WSP is that every unit is written and described on purpose, so the model can be read; the
-student's coefficients are fitted.
+TabPFN~v2 (\num{mean-featllmATrest} for the FeatLLM-style rules). It is level with WSP (\num{distill-wsp-mean},
+\num{distill-wsp-wins} tasks, $p=\num{distill-wsp-p}$) and with the rules (\num{distill-featllm-mean},
+\num{distill-featllm-wins} tasks, $p=\num{distill-featllm-p}$), and, like WSP, ahead of TabPFN~v2 on every task
+(\num{distill-tabpfn-mean}, \num{distill-tabpfn-wins} tasks; $p=\num{distill-tabpfn-p}$, Holm-adjusted
+\num{distill-tabpfn-pholm}); the random-forest student (\num{mean-distill_rfATrest}) is no different. So a plain distillation of the LLM's direct predictions, at about the
+cost of one brew, carries as much of the LLM's knowledge into a model without the LLM as hand-written weights do.
 
-\paragraph{FeatLLM-style rules.} \iffeatllm Named versus blind: \num{featllm-named-blind-mean}
-(\num{featllm-named-blind-wins} tasks). Against WSP: \num{featllm-wsp-mean} (\num{featllm-wsp-wins} tasks,
-Holm-adjusted $p=\num{featllm-wsp-pholm}$). % TODO(results): interpret once the run is complete.
-\else \textcolor{red}{Pending: the run covers splits 0--1 of every task and part of split 2; it will be completed and
-reported here.}\fi
+\paragraph{The rules match WSP too.} On the full test sets (Table~\ref{tab:main}), the FeatLLM-style rules reach a
+mean AUC of \num{mean-featllm}, against \num{mean-wsp} for WSP and \num{mean-tabpfn_v2} for TabPFN~v2. They are level
+with WSP (\num{featllm-wsp-mean}, \num{featllm-wsp-wins} tasks, $p=\num{featllm-wsp-p}$): better on
+\task{cooldown\_tomorrow} (\num{featllm-wsp-cooldown_tomorrow}) and \task{rain\_tomorrow}
+(\num{featllm-wsp-rain_tomorrow}), worse on \task{quake\_felt} (\num{featllm-wsp-quake_felt}). Their gain from
+names (\num{featllm-named-blind-mean}) is about half of WSP's, but their blind version is stronger
+(\num{mean-featllm_blind} against \num{mean-wsp_blind}), so the named results end up close. The rules cost
+\$\num{featllm-cost-mean} per split against \$\num{wsp-cost-mean} for a brew, and they are as readable as a
+written network: each feature is a named condition with a fitted weight. The negative control stays at chance
+(\num{ctrl-featllm} named, \num{ctrl-featllm-blind} blind).
+
+\paragraph{What is left for WSP.} Neither alternative is significantly better than WSP, and WSP is not better than
+either. What WSP adds is a single network whose every unit is written and described on purpose, and which can serve as
+a warm start for gradient training; whether that is worth its slightly higher cost depends on the use.
 
 % ======================================================================================================
 \section{Public data: recognition, not only knowledge}
@@ -348,7 +364,7 @@ separate knowledge from recognition; post-cutoff data does.
 
 \begin{itemize}
 \item \textbf{Few tasks.} Nine real tasks and one control. Effects of a few hundredths of AUC are measured with wide
-intervals, and the Holm correction makes several comparisons inconclusive.
+intervals, and with \num{n-comparisons} comparisons the Holm correction cannot reach $p<0.05$ at all (Section~\ref{sec:protocol}).
 \item \textbf{Binary classification only}, ROC AUC only.
 \item \textbf{32 training rows only.} We do not know how the gaps change with more rows. CoreWSP evaluates 500 rows and
 full training sets~\citep{zenkner2026corewsp}; with more rows, fitted learners and TabPFN have more to work with, and
@@ -369,11 +385,14 @@ climate of each city and region, which is legitimate domain knowledge and part o
 \section{Conclusion}
 
 On data that cannot have been memorised, an LLM writing a small network by hand uses domain knowledge to real
-effect: with 32 rows, names and a description raise AUC on \num{wsp-named-blind-wins} tasks, enough to match TabPFN~v2. The same LLM predicting the rows directly does better still, so the network is not the
-best way to use the knowledge. What WSP offers is a different trade-off: a few hundred readable weights, built once
-for well under a dollar, that need no LLM, no training data and no network at prediction time. A student trained on
-the LLM's predictions offers the same accuracy at the same price, so that trade-off is about readability, not about
-getting the knowledge out of the LLM.
+effect: with 32 rows, names and a description raise AUC on \num{wsp-named-blind-wins} tasks, enough to match
+TabPFN~v2, and two other ways of using the same LLM show the same gain. The network is not the best way to use that
+knowledge: the same LLM predicting the rows directly does better. Nor is it the only way to keep the LLM out of
+inference: rules written by the LLM and weighed by a logistic regression, or a student trained on the LLM's
+predictions, are as accurate, at or below the same cost. Weight-space programming for small tabular problems is
+therefore a sound way to compile what an LLM knows into a model that runs without it, but not, on this evidence, a
+better one. Larger studies (more tasks, more training rows, other LLMs) are needed to say whether any of these offline
+designs pulls ahead.
 
 \paragraph{Reproducibility.} All code, the post-cutoff data, every written network with its explanation, the results
 file and the scripts that generate every table, figure and number of this paper are released with it.

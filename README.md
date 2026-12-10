@@ -366,7 +366,8 @@ that runs without the LLM, (b) a warm start for gradient training, and (c) an au
 - Hegselmann et al., *TabLLM* (AISTATS 2023) — few-shot classification of serialised rows; our "LLM direct" baseline is
   in this family. Han et al., *FeatLLM* (ICML 2024) and Hollmann et al., *CAAFE* (NeurIPS 2023) — the LLM writes
   rules/features once and inference needs no LLM: the most direct rivals to WSP's "pay once, predict for free" niche;
-  a FeatLLM-style variant is in `bench/featllm.py` (run not yet complete).
+  a FeatLLM-style variant (`bench/featllm.py`, $0.17 per split) is level with WSP on the
+  post-cutoff suite (mean AUC 0.779 vs 0.783, 4/9 tasks), as is the distilled student. See `paper/`.
 - Weight-space programming beyond tables: *WeightBench* ([arXiv 2611.18553](https://arxiv.org/abs/2611.18553)),
   Sharifi-Zarchi & Bahmani ([arXiv 2611.37841](https://arxiv.org/abs/2611.37841)) and Ahmed
   ([arXiv 2611.08070](https://arxiv.org/abs/2611.08070), which warns that the model may "recognise" a familiar dataset
