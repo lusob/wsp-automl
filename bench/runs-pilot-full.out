@@ -104,57 +104,57 @@
   blood_anon           split 2 mlp_sklearn            acc 0.7751
   blood_anon           split 2 tabpfn_v2              acc 0.7626
 [wsp] 24 brews, 3 in parallel
-  brewing pilot-pima-s2 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima-s2.log)
-  brewing pilot-pima-s3 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima-s3.log)
-  brewing pilot-pima-s4 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima-s4.log)
+  brewing pilot-pima-s2 (log: <repo>/bench/runs/logs/pilot-pima-s2.log)
+  brewing pilot-pima-s3 (log: <repo>/bench/runs/logs/pilot-pima-s3.log)
+  brewing pilot-pima-s4 (log: <repo>/bench/runs/logs/pilot-pima-s4.log)
   pima                 split 4 wsp                    acc 0.7704  $0.30
   pima                 split 4 wsp+finetune           acc 0.7649
   pima                 split 4 same_arch_random+adam  acc 0.7092
-  brewing pilot-pima_anon-s1 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima_anon-s1.log)
+  brewing pilot-pima_anon-s1 (log: <repo>/bench/runs/logs/pilot-pima_anon-s1.log)
   pima                 split 3 wsp                    acc 0.7541  $0.38
   pima                 split 3 wsp+finetune           acc 0.7160
   pima                 split 3 same_arch_random+adam  acc 0.7024
-  brewing pilot-pima_anon-s2 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima_anon-s2.log)
+  brewing pilot-pima_anon-s2 (log: <repo>/bench/runs/logs/pilot-pima_anon-s2.log)
   pima                 split 2 wsp                    acc 0.7758  $0.54
   pima                 split 2 wsp+finetune           acc 0.7106
   pima                 split 2 same_arch_random+adam  acc 0.7079
-  brewing pilot-credit_g-s2 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g-s2.log)
+  brewing pilot-credit_g-s2 (log: <repo>/bench/runs/logs/pilot-credit_g-s2.log)
   pima_anon            split 1 wsp                    acc 0.7609  $0.30
   pima_anon            split 1 wsp+finetune           acc 0.7160
   pima_anon            split 2 wsp                    acc 0.7704  $0.30
   pima_anon            split 1 same_arch_random+adam  acc 0.7174
-  brewing pilot-credit_g-s3 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g-s3.log)
+  brewing pilot-credit_g-s3 (log: <repo>/bench/runs/logs/pilot-credit_g-s3.log)
   pima_anon            split 2 wsp+finetune           acc 0.7364
   pima_anon            split 2 same_arch_random+adam  acc 0.7228
-  brewing pilot-credit_g-s4 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g-s4.log)
+  brewing pilot-credit_g-s4 (log: <repo>/bench/runs/logs/pilot-credit_g-s4.log)
   credit_g             split 2 wsp                    acc 0.6839  $0.40
   credit_g             split 2 wsp+finetune           acc 0.6622
   credit_g             split 2 same_arch_random+adam  acc 0.6560
-  brewing pilot-credit_g_anon-s1 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g_anon-s1.log)
+  brewing pilot-credit_g_anon-s1 (log: <repo>/bench/runs/logs/pilot-credit_g_anon-s1.log)
   credit_g             split 4 wsp                    acc 0.6581  $0.38
   credit_g             split 4 wsp+finetune           acc 0.6787
   credit_g             split 4 same_arch_random+adam  acc 0.5671
-  brewing pilot-credit_g_anon-s2 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g_anon-s2.log)
+  brewing pilot-credit_g_anon-s2 (log: <repo>/bench/runs/logs/pilot-credit_g_anon-s2.log)
   credit_g             split 3 wsp                    acc 0.7645  $0.40
   credit_g             split 3 wsp+finetune           acc 0.6849
   credit_g             split 3 same_arch_random+adam  acc 0.6591
-  brewing pilot-blood-s2 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood-s2.log)
+  brewing pilot-blood-s2 (log: <repo>/bench/runs/logs/pilot-blood-s2.log)
   credit_g_anon        split 2 wsp                    acc 0.7180  $0.36
   credit_g_anon        split 2 wsp+finetune           acc 0.6570
   credit_g_anon        split 2 same_arch_random+adam  acc 0.6529
-  brewing pilot-blood-s3 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood-s3.log)
+  brewing pilot-blood-s3 (log: <repo>/bench/runs/logs/pilot-blood-s3.log)
   credit_g_anon        split 1 wsp                    acc 0.6901  $0.45
   credit_g_anon        split 1 wsp+finetune           acc 0.6911
   credit_g_anon        split 1 same_arch_random+adam  acc 0.6694
-  brewing pilot-blood-s4 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood-s4.log)
+  brewing pilot-blood-s4 (log: <repo>/bench/runs/logs/pilot-blood-s4.log)
   blood                split 4 wsp                    acc 0.6760  $0.23
   blood                split 4 wsp+finetune           acc 0.7053
   blood                split 4 same_arch_random+adam  acc 0.7626
-  brewing pilot-blood_anon-s1 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood_anon-s1.log)
+  brewing pilot-blood_anon-s1 (log: <repo>/bench/runs/logs/pilot-blood_anon-s1.log)
   blood                split 3 wsp                    acc 0.7919  $0.31
   blood                split 3 wsp+finetune           acc 0.7821
   blood                split 3 same_arch_random+adam  acc 0.2374
-  brewing pilot-blood_anon-s2 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood_anon-s2.log)
+  brewing pilot-blood_anon-s2 (log: <repo>/bench/runs/logs/pilot-blood_anon-s2.log)
   blood                split 2 wsp                    acc 0.7891  $0.56
   blood                split 2 wsp+finetune           acc 0.7277
   blood                split 2 same_arch_random+adam  acc 0.7668

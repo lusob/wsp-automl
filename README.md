@@ -373,6 +373,26 @@ that runs without the LLM, (b) a warm start for gradient training, and (c) an au
   ([arXiv 2611.08070](https://arxiv.org/abs/2611.08070), which warns that the model may "recognise" a familiar dataset
   from its weights even when the evidence contradicts it).
 
+## Paper, data and transcripts
+
+- **Paper:** *Knowledge or Memorisation? Weight-Space Programming on Post-Cutoff Tabular Data*, in `paper/`
+  (`make -C paper` rebuilds every table, figure and number from `bench/results/` and compiles the PDF; needs pdflatex).
+- **Post-cutoff data:** `bench/fresh_data/`, with sources and terms in its README.
+- **Results:** `bench/results/results.jsonl` (one record per method, task and split); superseded runs in
+  `superseded.jsonl`.
+- **Written networks:** `bench/results/circuits/<run>/` (the agent's `build.py`, `CIRCUIT.md` and explanation).
+- **Agent transcripts:** `bench/results/transcripts/<run>.jsonl.gz`, one per brew behind a reported result, exported by
+  `bench/export_transcripts.py`. Local paths are replaced by `<repo>`, `<brews>` and `~`. The output of 17 tool calls in
+  which an early agent looked outside its workspace (listing the home directory, or Claude Code's memory folder) is
+  replaced by a redaction note; the calls themselves are kept.
+- **FeatLLM-style rules:** `bench/results/featllm/` (the code of every rule set, with its cost).
+
+If you use this work, please cite it (see `CITATION.cff`).
+
+## Licence
+
+Code: MIT (`LICENSE`). Data: see `bench/fresh_data/README.md`.
+
 ## Development
 
 ```bash

@@ -1,13 +1,13 @@
 [wsp] 3 brews, 1 in parallel
-  brewing pilot-pima-s0 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima-s0.log)
+  brewing pilot-pima-s0 (log: <repo>/bench/runs/logs/pilot-pima-s0.log)
   pima                 split 0 wsp                    acc 0.7785  $0.45
   pima                 split 0 wsp+finetune           acc 0.7772
   pima                 split 0 same_arch_random+adam  acc 0.7391
-  brewing pilot-pima-s1 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima-s1.log)
+  brewing pilot-pima-s1 (log: <repo>/bench/runs/logs/pilot-pima-s1.log)
   pima                 split 1 wsp                    acc 0.7391  $0.34
   pima                 split 1 wsp+finetune           acc 0.7079
   pima                 split 1 same_arch_random+adam  acc 0.7201
-  brewing pilot-pima_anon-s0 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-pima_anon-s0.log)
+  brewing pilot-pima_anon-s0 (log: <repo>/bench/runs/logs/pilot-pima_anon-s0.log)
   pima_anon            split 0 wsp                    acc 0.7527  $0.30
   pima_anon            split 0 wsp+finetune           acc 0.7364
   pima_anon            split 0 same_arch_random+adam  acc 0.7418

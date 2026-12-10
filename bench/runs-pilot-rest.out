@@ -1,22 +1,22 @@
 [wsp] 6 brews, 2 in parallel
-  brewing pilot-credit_g-s0 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g-s0.log)
-  brewing pilot-credit_g-s1 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g-s1.log)
+  brewing pilot-credit_g-s0 (log: <repo>/bench/runs/logs/pilot-credit_g-s0.log)
+  brewing pilot-credit_g-s1 (log: <repo>/bench/runs/logs/pilot-credit_g-s1.log)
   credit_g             split 1 wsp                    acc 0.7438  $0.42
   credit_g             split 0 wsp                    acc 0.7262  $0.52
   credit_g             split 1 wsp+finetune           acc 0.7376
   credit_g             split 0 wsp+finetune           acc 0.6994
   credit_g             split 0 same_arch_random+adam  acc 0.6901
-  brewing pilot-credit_g_anon-s0 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-credit_g_anon-s0.log)
+  brewing pilot-credit_g_anon-s0 (log: <repo>/bench/runs/logs/pilot-credit_g_anon-s0.log)
   credit_g             split 1 same_arch_random+adam  acc 0.6911
-  brewing pilot-blood-s0 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood-s0.log)
+  brewing pilot-blood-s0 (log: <repo>/bench/runs/logs/pilot-blood-s0.log)
   credit_g_anon        split 0 wsp                    acc 0.6860  $0.33
   credit_g_anon        split 0 wsp+finetune           acc 0.7035
   credit_g_anon        split 0 same_arch_random+adam  acc 0.6932
-  brewing pilot-blood-s1 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood-s1.log)
+  brewing pilot-blood-s1 (log: <repo>/bench/runs/logs/pilot-blood-s1.log)
   blood                split 0 wsp                    acc 0.7821  $0.28
   blood                split 0 wsp+finetune           acc 0.7863
   blood                split 0 same_arch_random+adam  acc 0.7626
-  brewing pilot-blood_anon-s0 (log: /home/lusob/projects/wsp-automl/bench/runs/logs/pilot-blood_anon-s0.log)
+  brewing pilot-blood_anon-s0 (log: <repo>/bench/runs/logs/pilot-blood_anon-s0.log)
   blood                split 1 wsp                    acc 0.7025  $0.28
   blood                split 1 wsp+finetune           acc 0.7374
   blood                split 1 same_arch_random+adam  acc 0.7626

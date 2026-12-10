@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite the paper."
+title: "wspml: weight-space programming for tabular data"
+authors:
+  - family-names: "Sobrecueva Menéndez"
+    given-names: "Luis"
+    email: "luis@sobrecueva.com"
+license: MIT
+repository-code: "https://github.com/lusob/wsp-automl"
+preferred-citation:
+  type: article
+  title: "Knowledge or Memorisation? Weight-Space Programming on Post-Cutoff Tabular Data"
+  authors:
+    - family-names: "Sobrecueva Menéndez"
+      given-names: "Luis"
+  year: 2026
