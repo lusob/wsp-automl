@@ -1,0 +1,116 @@
+WSP classification model: 8 -> 64 -> 32 -> 2 (relu), 2722 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: magnitude above 2.4 (raw units)
+  u1: magnitude above 5.0 (raw units)
+  u2: depth_km above 40 (raw units)
+  u3: nearest_station_deg above 3 (raw units)
+  u4: azimuthal_gap_deg above 150 (raw units)
+  u5: n_stations above 80 (raw units)
+  u6: latitude below 32 (raw units)
+  u7: latitude above 49.2 (raw units)
+  u8: longitude below -124.4 (raw units)
+  u9: longitude above -66 (raw units)
+  u10: latitude below 26 (raw units)
+  u11: latitude above 31 (raw units)
+  u12: longitude below -105 (raw units)
+  u13: longitude above -80 (raw units)
+  u14: latitude below 30.5 (raw units)
+  u15: latitude above 33 (raw units)
+  u16: longitude above -100.5 (raw units)
+  u17: latitude below 18.5 (raw units)
+  u18: latitude above 22.5 (raw units)
+  u19: longitude below -160.5 (raw units)
+  u20: longitude above -154.5 (raw units)
+  u21: latitude below 17.3 (raw units)
+  u22: latitude above 19.2 (raw units)
+  u23: longitude below -68.5 (raw units)
+  u24: longitude above -64.5 (raw units)
+  u25: latitude below 51 (raw units)
+  u26: longitude above -130 (raw units)
+  u27: latitude below 59.5 (raw units)
+  u28: latitude above 62.5 (raw units)
+  u29: longitude below -153 (raw units)
+  u30: longitude above -147.5 (raw units)
+  u31: latitude below 35 (raw units)
+  u32: latitude above 47 (raw units)
+  u33: longitude below -10 (raw units)
+  u34: longitude above 46 (raw units)
+  u35: latitude below 24 (raw units)
+  u36: latitude above 42 (raw units)
+  u37: longitude below 47 (raw units)
+  u38: longitude above 106 (raw units)
+  u39: latitude below 5 (raw units)
+  u40: latitude above 25 (raw units)
+  u41: longitude below 119 (raw units)
+  u42: longitude above 127 (raw units)
+  u43: latitude below -10 (raw units)
+  u44: latitude above 5 (raw units)
+  u45: longitude below 95 (raw units)
+  u46: longitude above 125 (raw units)
+  u47: latitude below 31 (raw units)
+  u48: longitude below 130 (raw units)
+  u49: longitude above 141.5 (raw units)
+  u50: latitude below -36 (raw units)
+  u51: latitude above 11 (raw units)
+  u52: longitude below -79 (raw units)
+  u53: latitude below 8 (raw units)
+  u54: longitude above -83 (raw units)
+  u55: latitude below -43 (raw units)
+  u56: latitude above -36 (raw units)
+  u57: longitude below 173 (raw units)
+  u58: latitude above -14 (raw units)
+  u59: longitude above -172 (raw units)
+  u60: longitude below 176 (raw units)
+  u61: latitude above 36 (raw units)
+  u62: longitude below -45 (raw units)
+  u63: longitude above -12 (raw units)
+
+Hidden layer 2:
+  u0: magnitude above 2.4
+  u1: magnitude above 5: widely felt
+  u2: depth beyond 40 km weakens shaking
+  u3: nearest station > 3 deg: remote
+  u4: azimuthal gap > 150: offshore / edge of network
+  u5: more than 80 stations: big, well-recorded event
+  u6: region: contiguous US
+  u7: region: Texas / Gulf coast
+  u8: region: West Texas oil field, sparse population
+  u9: region: Hawaii
+  u10: region: Puerto Rico
+  u11: region: Alaska / Aleutians, mostly empty
+  u12: region: Anchorage / south-central Alaska
+  u13: region: Mediterranean / Turkey
+  u14: region: Iran - Himalaya - Sichuan
+  u15: region: Philippines / Taiwan
+  u16: region: western Indonesia
+  u17: region: Japan
+  u18: region: Andes / northern South America
+  u19: region: southern Mexico / Central America
+  u20: region: New Zealand
+  u21: region: Tonga / Kermadec
+  u22: region: Fiji side of the date line
+  u23: region: mid-Atlantic ridge
+  u24: degrees south of 43S: southern ocean
+
+CIRCUIT.md:
+# Circuit: was the earthquake felt? (8 -> 64 -> 32 -> 2, relu; 25 layer-2 units used)
+
+The network adds up log-odds of `felt`, split evenly between the two logits.
+- **Layer 1**: 64 ramps in raw units (degrees past a region edge, km of depth, magnitude above a threshold).
+- **Layer 2, regions**: 18 lat/lon boxes, `relu(1 - degrees outside)`: 1 inside, fading to 0 one degree outside.
+- **Layer 2, pass-throughs**: 7 single ramps (magnitude x2, depth, station distance, gap, station count, far south).
+
+**Baseline**: a shallow M4.5 in an average foreign location has log-odds -1.6 (about 17% felt).
+- **Magnitude**: +1.5 per unit, +1.0 more per unit above M5.
+- **US reporting**: contiguous US and Texas/Gulf +5.05, Hawaii +4.05, Puerto Rico +2.55, Alaska +1.5
+  (Anchorage area +1.8 more), West Texas oil field -2.0. Small US events count because DYFI is widely used there.
+- **Populated regions abroad**: Mediterranean +1.9, New Zealand +1.5, Andes +1.4, Iran-Sichuan +1.3, Japan +1.0,
+  Philippines/Taiwan +0.8, Central America +0.5, western Indonesia +0.4.
+- **Empty ocean**: Tonga -1.0, Fiji -1.0, mid-Atlantic -1.2, -0.15 per degree south of 43S.
+- **Depth / remoteness**: -0.004 per km below 40 km, -0.12 per degree of station distance over 3, -0.006 per degree of
+  gap over 150; +0.006 per station over 80. UTC hour is unused.
+
+**Result**: 1 try, 31/32 in-sample (majority baseline 28/32); log loss 0.237. The miss (M5.6, Flores) is left alone on purpose.
+**Caveat**: weights are domain estimates set after reading all 32 rows; the Asia offset was nudged 1.1 -> 1.3 so the
+Sichuan row lands on `felt`. The score is therefore optimistic, and most regions have few or no training rows.

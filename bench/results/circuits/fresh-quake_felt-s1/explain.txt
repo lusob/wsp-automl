@@ -1,0 +1,77 @@
+WSP classification model: 8 -> 40 -> 24 -> 2 (relu), 1394 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: magnitude above 2.5
+  u1: magnitude above 4.5
+  u2: magnitude below 4
+  u3: station closer than 2 deg (land / inhabited)
+  u4: nearest station beyond 0.3 deg
+  u5: nearest station beyond 2 deg (open ocean / remote)
+  u6: depth beyond 100 km, per 100 km
+  u7: degrees beyond N edge of conus
+  u8: degrees beyond W edge of conus
+  u9: degrees beyond E edge of conus
+  u10: degrees south of the slanted US-Mexico border
+  u11: degrees beyond S edge of delaware
+  u12: degrees beyond N edge of delaware
+  u13: degrees beyond W edge of delaware
+  u14: degrees beyond E edge of delaware
+  u15: degrees beyond S edge of hawaii
+  u16: degrees beyond N edge of hawaii
+  u17: degrees beyond W edge of hawaii
+  u18: degrees beyond E edge of hawaii
+  u19: degrees beyond S edge of puerto_rico
+  u20: degrees beyond N edge of puerto_rico
+  u21: degrees beyond W edge of puerto_rico
+  u22: degrees beyond E edge of puerto_rico
+  u23: degrees beyond S edge of sc_alaska
+  u24: degrees beyond N edge of sc_alaska
+  u25: degrees beyond W edge of sc_alaska
+  u26: degrees beyond E edge of sc_alaska
+  u27: degrees beyond S edge of europe_med
+  u28: degrees beyond N edge of europe_med
+  u29: degrees beyond W edge of europe_med
+  u30: degrees beyond E edge of europe_med
+  u31: degrees beyond N edge of tonga
+  u32: degrees beyond E edge of tonga
+  u33: degrees east of the slanted California-Nevada line
+  u34: degrees west of 99W (outside central/eastern US)
+
+Hidden layer 2:
+  u0: magnitude above 2.5, everywhere
+  u1: extra magnitude effect above 4.5
+  u2: M4+ AND close to a station
+  u3: not remote (fades to 0 at 8 deg from a station)
+  u4: deep event, weak shaking at surface
+  u5: inside contiguous US
+  u6: magnitude if in contiguous US
+  u7: distance to station if in contiguous US (empty area)
+  u8: California (dense population, many reporters)
+  u9: central/eastern US (low attenuation)
+  u10: Delaware Basin, W Texas (induced, few residents)
+  u11: Hawaii
+  u12: magnitude if in Hawaii
+  u13: Puerto Rico / Virgin Islands
+  u14: magnitude if in Puerto Rico
+  u15: south-central Alaska (Anchorage-Fairbanks)
+  u16: magnitude if in south-central Alaska
+  u17: Mediterranean Europe / Turkey (populated, reports common)
+  u18: Tonga-Kermadec / S Pacific (few people)
+
+CIRCUIT.md:
+# How the model decides (try 1; 8 -> 40 -> 24 -> 2, relu)
+The network adds up one log-odds score `s` for "felt"; logits are (+s/2, -s/2), so it predicts `felt` when s > 0.
+- **Layer 1:** ramps (magnitude, station distance, depth beyond 100 km) and "degrees outside region R" units, one per edge.
+- **Layer 2:** soft region membership, `relu(1 - 2*outside)`, and magnitude that only counts inside a region.
+- **Worldwide default:** s = -2.6 at M2.5, +0.5 per magnitude, +1.6 more per magnitude above 4.5 (even odds near M5.3).
+- **Setting:** M4+ within 2 deg of a station raises s; remoteness lowers it by up to 1.8; depth beyond 100 km lowers it.
+- **Contiguous US:** +2.5 and a steeper magnitude slope, so about even odds at M2.5. California and the central/east add
+  more; a distant nearest station (empty area) and the Delaware Basin in west Texas subtract.
+- **Hawaii, Puerto Rico, south-central Alaska:** own offsets and steeper slopes (even odds near M2.5, M3.5, M3.5).
+- **Elsewhere:** Mediterranean Europe gets a bonus; Tonga / South Pacific gets a penalty.
+- **Unused inputs:** n_stations, azimuthal_gap_deg, utc_hour.
+
+**Source of the numbers:** mostly prior knowledge of reporting habits. All 32 rows were read first, and a few values
+(Delaware Basin, station-distance terms) were set by hand with specific rows in mind. Hawaii, Puerto Rico, south-central
+Alaska and Europe have no training rows, so those parts are untested.
+**In-sample:** 31/32 correct, log loss 0.285. The miss is an unreported M6.4 near New Guinea, left unpatched on purpose.

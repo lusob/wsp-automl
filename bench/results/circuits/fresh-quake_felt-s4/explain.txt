@@ -1,0 +1,115 @@
+WSP classification model: 8 -> 64 -> 24 -> 2 (relu), 2186 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: magnitude above 4.5 (1 per 1.0)
+  u1: magnitude below 4.5 (1 per 1.0)
+  u2: nearest_station_deg below 1.5 (1 per 1.5)
+  u3: nearest_station_deg below 8.0 (1 per 6.0)
+  u4: azimuthal_gap_deg above 180 (1 per 90.0)
+  u5: n_stations below 200 (1 per 150)
+  u6: depth_km below 250 (1 per 190)
+  u7: latitude below 33.3 (1 per 0.3)
+  u8: latitude above 49.0 (1 per 0.3)
+  u9: longitude below -124.4 (1 per 0.3)
+  u10: longitude above -67.0 (1 per 0.3)
+  u11: latitude below 32.2 (1 per 0.3)
+  u12: latitude above 33.0 (1 per 0.3)
+  u13: longitude below -120.0 (1 per 0.3)
+  u14: longitude above -114.5 (1 per 0.3)
+  u15: latitude below 30.0 (1 per 0.3)
+  u16: latitude above 33.0 (1 per 0.3)
+  u17: longitude below -105.5 (1 per 0.3)
+  u18: longitude above -98.0 (1 per 0.3)
+  u19: latitude below 18.5 (1 per 0.5)
+  u20: latitude above 22.5 (1 per 0.5)
+  u21: longitude below -160.5 (1 per 0.5)
+  u22: longitude above -154.5 (1 per 0.5)
+  u23: latitude below 17.6 (1 per 0.3)
+  u24: latitude above 18.7 (1 per 0.3)
+  u25: longitude below -67.6 (1 per 0.3)
+  u26: longitude above -65.0 (1 per 0.3)
+  u27: latitude below 59.5 (1 per 0.4)
+  u28: latitude above 62.4 (1 per 0.4)
+  u29: longitude below -153.0 (1 per 0.4)
+  u30: longitude above -147.5 (1 per 0.4)
+  u31: latitude below 23.0 (1 per 1.0)
+  u32: latitude above 40.0 (1 per 1.0)
+  u33: longitude below 66.0 (1 per 1.0)
+  u34: longitude above 106.0 (1 per 1.0)
+  u35: latitude below 35.0 (1 per 1.0)
+  u36: latitude above 46.0 (1 per 1.0)
+  u37: longitude below 10.0 (1 per 1.0)
+  u38: longitude above 45.0 (1 per 1.0)
+  u39: latitude below -36.0 (1 per 0.5)
+  u40: latitude above -18.0 (1 per 0.5)
+  u41: longitude below -73.0 (1 per 0.5)
+  u42: longitude above -66.0 (1 per 0.5)
+  u43: latitude below 21.5 (1 per 0.5)
+  u44: latitude above 25.5 (1 per 0.5)
+  u45: longitude below 119.5 (1 per 0.5)
+  u46: longitude above 122.5 (1 per 0.5)
+  u47: latitude below -46.0 (1 per 0.5)
+  u48: latitude above -36.0 (1 per 0.5)
+  u49: longitude below 171.0 (1 per 0.5)
+  u50: longitude above 179.0 (1 per 0.5)
+  u51: latitude below -60.0 (1 per 2.0)
+  u52: latitude above 55.0 (1 per 2.0)
+  u53: longitude below -45.0 (1 per 2.0)
+  u54: longitude above -12.0 (1 per 2.0)
+  u55: latitude above 12.0 (1 per 2.0)
+  u56: longitude below -135.0 (1 per 2.0)
+  u57: longitude above -88.0 (1 per 2.0)
+  u58: latitude above -12.0 (1 per 2.0)
+  u59: longitude below 40.0 (1 per 2.0)
+  u60: longitude above 100.0 (1 per 2.0)
+  u61: longitude below 150.0 (1 per 5.0)
+  u62: longitude above -173.0 (1 per 3.0)
+  u63: latitude above -52.0 (1 per 5.0)
+
+Hidden layer 2:
+  u0: magnitude units above 4.5 (log-odds +1.90 per unit)
+  u1: magnitude units below 4.5 (log-odds -1.30 per unit)
+  u2: station close by AND magnitude not small (log-odds +1.80 per unit)
+  u3: nearest station far away: remote or oceanic (log-odds -1.50 per unit)
+  u4: large azimuthal gap: offshore or edge of network (log-odds -0.45 per unit)
+  u5: widely recorded event (log-odds +0.45 per unit)
+  u6: deep event: weak shaking at surface (log-odds -1.50 per unit)
+  u7: in region: contiguous US (log-odds +5.20 per unit)
+  u8: in region: southernmost California (log-odds +5.20 per unit)
+  u9: in region: west Texas oil field (sparse population) (log-odds +3.40 per unit)
+  u10: in region: Hawaii (log-odds +5.10 per unit)
+  u11: in region: Puerto Rico, on or near shore (log-odds +3.20 per unit)
+  u12: in region: south-central Alaska (Anchorage) (log-odds +2.80 per unit)
+  u13: in region: Himalaya / south Asia / west China (log-odds +0.80 per unit)
+  u14: in region: Mediterranean / Turkey (log-odds +1.60 per unit)
+  u15: in region: central and northern Chile (log-odds +1.00 per unit)
+  u16: in region: Taiwan (log-odds +0.90 per unit)
+  u17: in region: New Zealand (log-odds +2.00 per unit)
+  u18: in region: Mid-Atlantic ridge (log-odds -2.00 per unit)
+  u19: in region: East Pacific rise (log-odds -1.50 per unit)
+  u20: in region: southern Indian Ocean (log-odds -1.50 per unit)
+  u21: remote western Pacific (log-odds -0.70 per unit)
+  u22: Tonga / Kermadec / dateline (log-odds -0.70 per unit)
+  u23: Southern Ocean (log-odds -1.50 per unit)
+
+CIRCUIT.md:
+# Circuit: was the earthquake felt? (8 -> 64 -> 24 -> 2, relu)
+
+The net adds up one number, s = log-odds(felt); logits are (+s/2, -s/2). Baseline: -1.9 for M4.5 in an ordinary place.
+
+- **Layer 1 (64 hinges)**: each measures how far a raw value lies beyond one threshold or one edge of a region.
+- **Layer 2 (24 units)**: boxes `relu(1 - violations)` (1 inside a region, 0 outside), saturating ramps, pass-throughs.
+- **Magnitude**: +1.9 per unit above 4.5, -1.3 per unit below.
+- **Close station AND not small**: up to +1.8 as the nearest station goes from 1.5 to 0 deg (proxy for populated land).
+- **Remote / weak shaking**: station 2 to 8 deg away, down to -1.5; gap above 180, -0.45 per 90 deg;
+  depth 60 to 250 km, down to -1.5. Widely recorded (50 to 200 stations): up to +0.45.
+- **Where small events get reports**: contiguous US and southernmost California +5.2, Hawaii +5.1, west Texas +3.4,
+  Puerto Rico +3.2, Anchorage area +2.8.
+- **Populated regions abroad**: New Zealand +2.0, Mediterranean/Turkey +1.6, Chile +1.0, Taiwan +0.9, Himalaya/west China +0.8.
+- **Empty ocean**: Mid-Atlantic -2.0, East Pacific rise, southern Indian and Southern Ocean -1.5 each,
+  western Pacific and Tonga/Kermadec -0.7 each.
+- **utc_hour** is unused.
+
+Caveats: weights are hand-set domain estimates, not fitted. They were chosen after reading all 32 training rows, and the
+Chile, Taiwan and west China boxes each contain a felt row, so the in-sample 32/32 (try 1 of 10) is optimistic.
+Most other boxes contain no training row and are untested here.

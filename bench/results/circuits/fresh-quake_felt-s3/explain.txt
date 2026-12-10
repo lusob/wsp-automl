@@ -1,0 +1,112 @@
+WSP classification model: 8 -> 64 -> 22 -> 2 (relu), 2052 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: magnitude above 2 (per unit)
+  u1: depth beyond 60 km (per 100 km)
+  u2: nearest station closer than 1 deg
+  u3: nearest station beyond 1 deg (remote/offshore)
+  u4: nearest station beyond 5 deg (caps remoteness)
+  u5: stations above 60 (per 60)
+  u6: stations above 150 (caps station effect)
+  u7: latitude south/west of 32.3
+  u8: latitude north/east of 42
+  u9: longitude south/west of -124.6
+  u10: longitude north/east of -114
+  u11: latitude south/west of 42
+  u12: latitude north/east of 49
+  u13: latitude south/west of 31
+  u14: longitude south/west of -114
+  u15: longitude north/east of -67
+  u16: latitude north/east of 32.8
+  u17: longitude south/west of -105
+  u18: longitude north/east of -101
+  u19: latitude south/west of 18.7
+  u20: latitude north/east of 20.6
+  u21: longitude south/west of -156.6
+  u22: longitude north/east of -154.6
+  u23: latitude south/west of 59.5
+  u24: latitude north/east of 65.5
+  u25: longitude south/west of -153
+  u26: longitude north/east of -146
+  u27: latitude south/west of 17.6
+  u28: latitude north/east of 18.8
+  u29: longitude south/west of -67.6
+  u30: longitude north/east of -65.2
+  u31: latitude south/west of 31
+  u32: latitude north/east of 42
+  u33: longitude south/west of 130
+  u34: longitude north/east of 142
+  u35: latitude south/west of -10
+  u36: latitude north/east of 19
+  u37: longitude south/west of 95
+  u38: longitude north/east of 127
+  u39: latitude south/west of 22
+  u40: latitude north/east of 25.5
+  u41: longitude south/west of 120
+  u42: longitude north/east of 122.5
+  u43: latitude south/west of 34
+  u44: latitude north/east of 45
+  u45: longitude south/west of 10
+  u46: longitude north/east of 50
+  u47: latitude south/west of 24
+  u48: latitude north/east of 38
+  u49: longitude south/west of 66
+  u50: longitude north/east of 90
+  u51: latitude south/west of -38
+  u52: latitude north/east of -5
+  u53: longitude south/west of -79
+  u54: longitude north/east of -66
+  u55: latitude south/west of 8
+  u56: latitude north/east of 20
+  u57: longitude south/west of -105
+  u58: longitude north/east of -83
+  u59: latitude south/west of -42
+  u60: latitude north/east of -36
+  u61: longitude south/west of 173
+  u62: longitude north/east of 178
+
+Hidden layer 2:
+  u0: pass-through: magnitude above 2 (per unit)
+  u1: pass-through: depth beyond 60 km (per 100 km)
+  u2: pass-through: nearest station closer than 1 deg
+  u3: pass-through: nearest station beyond 1 deg (remote/offshore)
+  u4: pass-through: nearest station beyond 5 deg (caps remoteness)
+  u5: pass-through: stations above 60 (per 60)
+  u6: pass-through: stations above 150 (caps station effect)
+  u7: inside region: California/Nevada
+  u8: inside region: Pacific Northwest
+  u9: inside region: US interior and east
+  u10: inside region: Permian basin (sparsely populated, correction)
+  u11: inside region: Hawaii
+  u12: inside region: Southcentral Alaska
+  u13: inside region: Puerto Rico
+  u14: inside region: Japan
+  u15: inside region: Indonesia/Philippines
+  u16: inside region: Taiwan
+  u17: inside region: Mediterranean/Turkey/W Iran
+  u18: inside region: Pakistan/N India/Nepal
+  u19: inside region: Andes
+  u20: inside region: Mexico/Central America
+  u21: inside region: New Zealand
+
+CIRCUIT.md:
+# How the circuit decides (8 -> 64 -> 22 -> 2, relu)
+
+The network computes one score s = log-odds of `felt`, written to the logits as (+s/2, -s/2).
+
+**Shaking score** (layer-1 hinges, passed through layer 2)
+- Magnitude: +1.6 per unit. Outside every region, M4.5 at 1 deg from a station has s = -1.5.
+- Depth: -0.6 per 100 km beyond 60 km.
+- Nearest station (proxy for remote/offshore): up to +0.4 when closer than 1 deg, -0.4 per deg from 1 to 5 deg, then flat.
+- Station count: +0.4 per 60 stations above 60, flat after 150.
+
+**Region boxes** (layer 1 = distance outside each edge; layer 2 = relu(1 - sum of violations), 1 inside, fading at the border)
+- US regions, where people report even small events: California/Nevada +6.3, Hawaii +5.8, Pacific Northwest +5.2,
+  US interior/east +4.8 (Permian basin -0.8), southcentral Alaska +3.4, Puerto Rico +3.4. The Aleutians get nothing.
+- Populated belts abroad, +0.9 to +1.4: Japan, Indonesia/Philippines, Taiwan, Mediterranean, South Asia, Andes,
+  Central America, New Zealand. These still need about M4.7+ close to stations.
+
+Azimuthal gap (redundant with stations) and UTC hour are unused.
+
+**Caveat**: the weights are domain priors, sanity-checked by hand against the 32 training rows, with a few region boosts
+nudged (by 0.1-0.2) in the process. In-sample accuracy is therefore optimistic. Most boxes contain no training rows at all.

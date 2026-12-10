@@ -1,0 +1,17 @@
+{
+ "brew_id": "20261209-191608-bbe1db",
+ "best_try": 1,
+ "tries": [
+  {
+   "try": 1,
+   "accuracy": 0.96875,
+   "balanced_accuracy": 0.9814814814814814,
+   "log_loss": 0.16640678858478086,
+   "selection": 0.9685835932114152
+  }
+ ],
+ "cost_usd": 0.2909588,
+ "seconds": 48.23312997817993,
+ "error": null,
+ "turns": 19
+}

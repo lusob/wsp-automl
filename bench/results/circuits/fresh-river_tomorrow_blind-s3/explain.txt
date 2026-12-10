@@ -1,0 +1,33 @@
+WSP classification model: 10 -> 5 -> 2 -> 2 (relu), 73 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: f7 deficit below -24.5 (per std)
+  u1: f10 deficit below 8.0 (per std)
+  u2: f1 deficit below 44.15 (per std)
+  u3: f1 above 44.20 (protective)
+  u4: f1 above 44.29 (caps the protective effect)
+
+Hidden layer 2:
+  u0: c0 risk = 1.3*f7 deficit + f10 deficit + 2*f1 deficit - f1-high guard
+  u1: risk in excess of 4 (subtracted, so the risk saturates)
+
+CIRCUIT.md:
+# Circuit (10 -> 5 -> 2 -> 2, relu)
+
+Most rows sit on a "normal" plateau (f7 ~ -23.4, f10 ~ 10.16, f1 ~ 44.18) and are mostly c1.
+Rows that fall off that plateau tend to be c0. The network measures how far a row has fallen.
+
+**Layer 1 (std units)**
+- u0: f7 below -24.5; u1: f10 below 8.0; u2: f1 below 44.15 (deficits, evidence for c0)
+- u3 / u4: f1 above 44.20 / above 44.29; their difference is a capped "f1 is high" guard (evidence for c1)
+
+**Layer 2**
+- v0: risk = 1.3*u0 + 1.0*u1 + 2.0*u2 - 4*(u3 - u4), floored at 0
+- v1: the part of the risk above 4, subtracted so that extreme rows saturate
+
+**Read-out**: logit(c1) - logit(c0) = 1.7 - min(risk, 4). No deficit gives p(c1) ~ 0.85; full risk gives p(c0) ~ 0.91.
+
+**Caveats**: 28/32 correct in-sample (majority baseline 24/32), one try used. Thresholds and weights were chosen
+while looking at these same 32 rows, so expect lower accuracy on new data; the f1 guard and the f7/f1 weights
+decide a few borderline rows by small margins. The 4 misses are c0 rows on or near the plateau, left unfixed
+on purpose. f2-f6, f8 and f9 are unused (zero weights).

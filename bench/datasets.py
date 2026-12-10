@@ -36,6 +36,11 @@ def load(name: str) -> Dataset:
         from fresh import load_fresh
         X, y, desc = load_fresh(name)
         return Dataset(name, X, y, "classification", desc)
+    from fresh_more import TARGETS as _MORE
+    if name in _MORE:  # more post-cutoff tasks, see fresh_more.py
+        from fresh_more import load_more
+        X, y, desc = load_more(name)
+        return Dataset(name, X, y, "classification", desc)
     if name == "iris":
         d = skd.load_iris(as_frame=True)
         return Dataset(name, d.data, d.target.map(dict(enumerate(d.target_names))), "classification",

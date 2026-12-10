@@ -44,8 +44,10 @@ SUITES = {
     "core": {"datasets": ["iris", "wine", "breast_cancer", "pima", "blood", "credit_g", "banknote", "concrete", "diabetes_reg"],
              "n_train": None, "splits": [0], "anon_splits": [], "max_tries": 12, "max_usd": 4.0},
     # post-cutoff data (July-November 2026): memorisation impossible; named vs blind isolates domain knowledge
-    "fresh": {"datasets": ["rain_tomorrow", "pm25_tomorrow"], "n_train": 32, "splits": [0, 1, 2, 3, 4], "anon_splits": [],
-              "blind_splits": [0, 1, 2, 3, 4], "max_tries": 10, "max_usd": 3.0},
+    "fresh": {"datasets": ["rain_tomorrow", "pm25_tomorrow", "gust_tomorrow", "cooldown_tomorrow", "ozone_tomorrow",
+                           "waves_tomorrow", "river_tomorrow", "quake_felt", "hn_popular", "fx_control"],
+              "n_train": 32, "splits": [0, 1, 2, 3, 4], "anon_splits": [], "blind_splits": [0, 1, 2, 3, 4],
+              "max_tries": 10, "max_usd": 3.0, "direct_splits": [0, 1, 2]},
 }
 FT_EPOCHS, FT_LR = 200, 3e-3
 
@@ -199,6 +201,36 @@ def wsp_runs(suite: str, ds, sp: int, Xtr, Xte, ytr, yte, cfg: dict, done: set, 
     (CURVES / f"{key}.json").write_text(json.dumps(curves))
 
 
+def direct_runs(suite: str, ds, sp: int, Xtr, Xte, ytr, yte, done: set, model: str) -> None:
+    """LLM-predicts-directly baseline, plus WSP and TabPFN re-scored on the very same test subsample."""
+    from direct import predict, subsample_idx
+    if all((suite, ds.name, sp, m) in done for m in ("llm_direct", "wsp@sub", "tabpfn@sub")):
+        return
+    idx = subsample_idx(len(Xte), sp)
+    Xs, ys = Xte.iloc[idx].reset_index(drop=True), yte.iloc[idx].reset_index(drop=True)
+    classes = sorted(ytr.astype(str).unique())
+    common = {"suite": suite, "dataset": ds.name, "split": sp, "n_train": len(Xtr), "n_test": len(Xs)}
+    if (suite, ds.name, sp, "llm_direct") not in done:
+        t0 = time.time()
+        p1, cost = predict(ds.description, Xtr, ytr.astype(str), Xs, classes, model=model)
+        proba = np.column_stack([1 - p1, p1])
+        record({**common, "method": "llm_direct", **score(ds.task, ys, np.array(classes)[(p1 > 0.5).astype(int)], proba),
+                "cost_usd": cost, "seconds": time.time() - t0})
+    path = RUNS / "models" / f"{suite}-{ds.name}-s{sp}.npz"
+    if (suite, ds.name, sp, "wsp@sub") not in done and path.exists():
+        est = WSPClassifier.load(path)
+        record({**common, "method": "wsp@sub", **score(ds.task, ys, est.predict(Xs), est.predict_proba(Xs))})
+    if (suite, ds.name, sp, "tabpfn@sub") not in done:
+        from tabpfn import TabPFNClassifier
+        prep = Preprocessor().fit(Xtr)
+        yi = np.searchsorted(classes, ytr.astype(str))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            m = TabPFNClassifier(device="cpu", random_state=sp).fit(prep.transform(Xtr), yi)
+            p = m.predict_proba(prep.transform(Xs))
+        record({**common, "method": "tabpfn@sub", **score(ds.task, ys, np.array(classes)[p.argmax(1)], p)})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--suite", choices=list(SUITES), required=True)
@@ -230,6 +262,8 @@ def main():
         ds, sp, Xtr, Xte, ytr, yte = job
         try:
             wsp_runs(args.suite, ds, sp, Xtr, Xte, ytr, yte, cfg, done, args.model)
+            if sp in cfg.get("direct_splits", []):
+                direct_runs(args.suite, ds, sp, Xtr, Xte, ytr, yte, done, args.model)
         except Exception:  # noqa: BLE001
             print(f"  WSP failed on {ds.name} split {sp}:\n{traceback.format_exc()}", flush=True)
 

@@ -1,0 +1,129 @@
+WSP classification model: 8 -> 62 -> 40 -> 2 (relu), 3160 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: latitude above -90 (raw units)
+  u1: latitude above -48 (raw units)
+  u2: latitude above -36.5 (raw units)
+  u3: latitude above -18.5 (raw units)
+  u4: latitude above -11 (raw units)
+  u5: latitude above -4.5 (raw units)
+  u6: latitude above 4.5 (raw units)
+  u7: latitude above 7.5 (raw units)
+  u8: latitude above 11.5 (raw units)
+  u9: latitude above 15.5 (raw units)
+  u10: latitude above 17.7 (raw units)
+  u11: latitude above 18.7 (raw units)
+  u12: latitude above 20.5 (raw units)
+  u13: latitude above 27 (raw units)
+  u14: latitude above 30 (raw units)
+  u15: latitude above 32.4 (raw units)
+  u16: latitude above 33.5 (raw units)
+  u17: latitude above 36.5 (raw units)
+  u18: latitude above 39 (raw units)
+  u19: latitude above 43.5 (raw units)
+  u20: latitude above 49 (raw units)
+  u21: latitude above 59.3 (raw units)
+  u22: longitude above -180 (raw units)
+  u23: longitude above -170 (raw units)
+  u24: longitude above -160 (raw units)
+  u25: longitude above -156.5 (raw units)
+  u26: longitude above -154 (raw units)
+  u27: longitude above -145 (raw units)
+  u28: longitude above -124 (raw units)
+  u29: longitude above -116 (raw units)
+  u30: longitude above -105 (raw units)
+  u31: longitude above -100 (raw units)
+  u32: longitude above -94 (raw units)
+  u33: longitude above -92 (raw units)
+  u34: longitude above -86 (raw units)
+  u35: longitude above -82 (raw units)
+  u36: longitude above -73 (raw units)
+  u37: longitude above -69 (raw units)
+  u38: longitude above -68 (raw units)
+  u39: longitude above -65.5 (raw units)
+  u40: longitude above -47 (raw units)
+  u41: longitude above -13 (raw units)
+  u42: longitude above 8 (raw units)
+  u43: longitude above 44 (raw units)
+  u44: longitude above 62 (raw units)
+  u45: longitude above 70 (raw units)
+  u46: longitude above 79 (raw units)
+  u47: longitude above 89 (raw units)
+  u48: longitude above 98 (raw units)
+  u49: longitude above 114 (raw units)
+  u50: longitude above 120 (raw units)
+  u51: longitude above 122 (raw units)
+  u52: longitude above 127 (raw units)
+  u53: longitude above 130 (raw units)
+  u54: longitude above 142 (raw units)
+  u55: longitude above 152 (raw units)
+  u56: longitude above 165 (raw units)
+  u57: magnitude above 2.0 (raw units)
+  u58: magnitude above 4.0 (raw units)
+  u59: magnitude above 4.6 (raw units)
+  u60: depth_km above 70 (raw units)
+  u61: nearest_station_deg below 1.5 (raw units)
+
+Hidden layer 2:
+  u0: populated/reporting region: US West Coast
+  u1: populated/reporting region: US Mountain West
+  u2: populated/reporting region: West Texas / New Mexico
+  u3: populated/reporting region: Oklahoma / Kansas
+  u4: populated/reporting region: Eastern US
+  u5: populated/reporting region: Hawaii
+  u6: populated/reporting region: Puerto Rico
+  u7: populated/reporting region: South-central / interior Alaska
+  u8: populated/reporting region: Hispaniola
+  u9: populated/reporting region: Central America
+  u10: populated/reporting region: Costa Rica / Panama extra
+  u11: populated/reporting region: Southern Mexico
+  u12: populated/reporting region: Colombia / Ecuador / Venezuela
+  u13: populated/reporting region: Peru
+  u14: populated/reporting region: Chile / W Argentina
+  u15: populated/reporting region: Mediterranean / Europe
+  u16: populated/reporting region: Iran / Caucasus
+  u17: populated/reporting region: Pakistan / NW India / E Afghanistan
+  u18: populated/reporting region: India / Nepal
+  u19: populated/reporting region: Myanmar / Assam
+  u20: populated/reporting region: Taiwan
+  u21: populated/reporting region: Japan
+  u22: populated/reporting region: Philippines
+  u23: populated/reporting region: Sumatra / Java / Bali
+  u24: populated/reporting region: New Zealand
+  u25: populated/reporting region: Australia
+  u26: remote region: Mid-Atlantic ridge
+  u27: remote region: Tonga / Kermadec
+  u28: remote region: Vanuatu / Fiji / Loyalty
+  u29: remote region: PNG / Solomons
+  u30: remote region: Southern Ocean
+  u31: remote region: East Pacific Rise
+  u32: remote region: Kurils / Kamchatka
+  u33: remote region: Aleutians
+  u34: remote region: Indian Ocean
+  u35: remote region: Izu-Bonin / Marianas
+  u36: magnitude above 2.0
+  u37: magnitude above 4.6 (felt widely)
+  u38: depth beyond 70 km, per 100 km
+  u39: nearest station within 1.5 deg AND magnitude >= 4
+
+CIRCUIT.md:
+# Circuit: "did anyone report feeling it?" (8 -> 62 -> 40 -> 2, relu)
+
+The network adds up a log-odds score for `felt`; the two logits are +score/2 and -score/2.
+
+- **Prior**: -2.95 at M2.0, i.e. not felt unless something argues otherwise.
+- **Layer 1 (62 hinges)**: latitude, longitude, magnitude, depth and nearest-station distance relative to fixed knots,
+  in raw units. Regions share the latitude/longitude knots.
+- **Magnitude (2 units)**: +0.5 per unit, plus another +1.7 per unit above M4.6.
+- **Reporting regions (26 units)**: soft lat/lon boxes that add to the score. US regions and Puerto Rico also gain with
+  magnitude, so small events there can be felt (West Coast, East, Oklahoma, Hawaii strong; Texas, Puerto Rico weaker;
+  Alaska from about M3). Elsewhere boosts are fixed: large for India, New Zealand, Mediterranean, Australia, Colombia;
+  small for Japan, Java/Sumatra, Mexico.
+- **Remote regions (10 units)**: soft boxes that subtract (Mid-Atlantic, Tonga, Southern Ocean, East Pacific, Aleutians...).
+- **Depth (1 unit)**: -0.4 per 100 km beyond 70 km.
+- **Near station AND M>=4 (1 unit)**: up to +0.6, a proxy for being on land near people.
+- **Unused**: n_stations, azimuthal gap, UTC hour.
+
+**Provenance**: gains are judgement calls from general seismological knowledge, not a fit, but all 32 rows were read first.
+The Japan and Central America gains were set lower because of not-felt rows there (M4.9 Kyushu, M4.8 Guatemala), and the
+US West Coast edge was checked against two offshore rows. The 32/32 score (try 1) is in-sample; most boxes contain no rows.

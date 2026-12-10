@@ -1,0 +1,33 @@
+WSP classification model: 8 -> 7 -> 1 -> 2 (relu), 75 parameters, written by claude-opus-5-5 (best of 1 tries).
+
+Hidden layer 1:
+  u0: penalty for f1 below 12.2 (3.0 per raw unit)
+  u1: penalty for f1 above 14.5 (1.5 per raw unit)
+  u2: penalty for f2 below 17.8 (6.0 per raw unit)
+  u3: penalty for f2 above 18.3 (10.0 per raw unit)
+  u4: penalty for f5 below 19.2 (3.0 per raw unit)
+  u5: penalty for f6 above 23.75 (5.0 per raw unit)
+  u6: penalty for f8 below -5.3 (0.3 per raw unit)
+
+Hidden layer 2:
+  u0: c0 evidence: full inside the box, drained by penalties down to 0
+
+CIRCUIT.md:
+# Circuit: a soft box around c0 (8 -> 7 -> 1 -> 2, relu)
+
+The model predicts c1 unless a row falls in or very near one compact region where the c0 training rows sit.
+
+- **Layer 0, u0-u1:** penalty when f1 is below 12.2 or above 14.5.
+- **Layer 0, u2-u3:** penalty when f2 is below 17.8 or above 18.3.
+- **Layer 0, u4:** penalty when f5 is below 19.2.
+- **Layer 0, u5:** penalty when f6 is above 23.75.
+- **Layer 0, u6:** weak penalty when f8 is below -5.3 (3 of 4 c0 rows have high f8, one does not).
+- **Layer 1, u0:** soft AND. Starts at 4.7 and subtracts all penalties, stopping at 0.
+- **Read-out:** c0-vs-c1 log-odds = -3.5 + u0, so p(c0) is about 0.77 inside the box and 0.03 far away.
+
+f3, f4 and f7 are unused: they showed no clear c0 pattern.
+
+**Evidence and limits.** One try used: in-sample accuracy 31/32 (majority baseline 28/32), log loss 0.110.
+Thresholds were chosen by looking at these same 32 rows, with only 4 c0 examples, so the score is optimistic
+and the box edges are uncertain. The one miss is a c1 row nearly identical to a c0 row; it was left wrong
+on purpose rather than adding a rule for a single row.

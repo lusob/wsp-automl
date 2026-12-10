@@ -1,0 +1,17 @@
+{
+ "brew_id": "20261203-235932-b2feba",
+ "best_try": 1,
+ "tries": [
+  {
+   "try": 1,
+   "accuracy": 0.90625,
+   "balanced_accuracy": 0.9045454545454545,
+   "log_loss": 0.29810338659021257,
+   "selection": 0.9059518966134098
+  }
+ ],
+ "cost_usd": 0.29901740000000004,
+ "seconds": 44.24959754943848,
+ "error": null,
+ "turns": 19
+}

@@ -1,0 +1,50 @@
+WSP classification model: 10 -> 18 -> 8 -> 2 (relu), 368 parameters, written by claude-opus-5-5 (best of 2 tries).
+
+Hidden layer 1:
+  u0: up: discharge_change_1d_pct above 0 (ramp start)
+  u1: up: discharge_change_1d_pct above 4 (subtracted to clip at 1)
+  u2: down: discharge_change_1d_pct below 0 (ramp start)
+  u3: down: discharge_change_1d_pct below -20 (subtracted to clip at 1)
+  u4: spike: discharge_change_1d_pct above 20 (ramp start)
+  u5: spike: discharge_change_1d_pct above 100 (subtracted to clip at 1)
+  u6: crest: discharge_change_3d_pct above 100 (ramp start)
+  u7: crest: discharge_change_3d_pct above 350 (subtracted to clip at 1)
+  u8: sizeable: discharge_today_m3s above 10 (ramp start)
+  u9: sizeable: discharge_today_m3s above 100 (subtracted to clip at 1)
+  u10: small: discharge_today_m3s below 200 (ramp start)
+  u11: small: discharge_today_m3s below 50 (subtracted to clip at 1)
+  u12: rain: precip_tomorrow_mm above 1 (ramp start)
+  u13: rain: precip_tomorrow_mm above 10 (subtracted to clip at 1)
+  u14: tropical: abs_latitude below 32 (ramp start)
+  u15: tropical: abs_latitude below 25 (subtracted to clip at 1)
+  u16: wet_season: month below 10 (ramp start)
+  u17: wet_season: month below 9 (subtracted to clip at 1)
+
+Hidden layer 2:
+  u0: flow already rose today (weak evidence on tiny streams) (+0.4 log-odds of rising)
+  u1: flow rose today AND sizeable river: the rise persists (+2.2 log-odds of rising)
+  u2: flow is receding (-1.0 log-odds of rising)
+  u3: one-day spike: flashy stream falls back (-1.5 log-odds of rising)
+  u4: huge 3-day rise: flood crest is passing (-2.0 log-odds of rising)
+  u5: rain tomorrow AND small river: quick runoff response (+2.4 log-odds of rising)
+  u6: low latitude AND Jul-Sep AND sizeable: monsoon flood rise (+2.0 log-odds of rising)
+
+CIRCUIT.md:
+# River-rise circuit (10 -> 18 -> 8 -> 2, relu; matches try 2)
+
+Layer 1 (18 units) holds nine clipped ramps, each a pair of hinges. Layer 2 turns them into seven rules (ANDs of ramps;
+unit 7 is unused). The output adds up log-odds for `rising`, starting from a prior of -1.6, split evenly over both logits.
+
+- u0 **rose today** (1-day change 0 -> 4%): +0.4. Weak on its own, because tiny streams are noisy.
+- u1 **rose today AND sizeable river** (discharge 10 -> 100 m3/s): +2.2. Rises persist on real rivers.
+- u2 **receding** (1-day change 0 -> -20%): -1.0.
+- u3 **one-day spike** (1-day change 20 -> 100%): -1.5. Flashy streams fall back.
+- u4 **crest passing** (3-day change 100 -> 350%): -2.0.
+- u5 **rain tomorrow AND small river** (1 -> 10 mm; discharge 200 -> 50 m3/s): +2.4. Local rain barely moves large rivers.
+- u6 **monsoon rise** (latitude 32 -> 25, month 10 -> 9, sizeable river): +2.0. Seasonal flood fed from upstream.
+
+Not used: temperature and past precipitation (the latter is mostly reflected in the discharge changes already).
+
+Caveats: 30/32 correct is in-sample. All 32 rows, with labels, were read before the weights were chosen, so expect lower
+accuracy on new data. u4 and u6 rest on very few rows each (u6 on the three at latitude 15.6) plus domain knowledge.
+Both misses are streams under 2 m3/s and were left unfixed to avoid memorising rows.
